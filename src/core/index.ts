@@ -15,7 +15,32 @@ export {
   type SegmentRefValidationFailure,
   type SegmentRefValidationResult,
 } from "./validations.ts";
+export {
+  createGrid,
+  createUniformGrid,
+  type CreateGridFailure,
+  type CreateGridInput,
+  type CreateGridResult,
+  type CreateUniformGridFailure,
+  type CreateUniformGridInput,
+  type CreateUniformGridResult,
+} from "./createGrid.ts";
+export {
+  deleteGrid,
+  type DeleteGridFailure,
+  type DeleteGridResult,
+} from "./deleteGrid.ts";
 export { drawableSegments, enumerateSegments } from "./segments.ts";
+export {
+  removeSegment,
+  restoreSegment,
+  toggleSegment,
+  type RemoveSegmentResult,
+  type RestoreSegmentFailure,
+  type RestoreSegmentResult,
+  type SegmentToggleFailure,
+  type ToggleSegmentResult,
+} from "./toggleSegment.ts";
 export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,

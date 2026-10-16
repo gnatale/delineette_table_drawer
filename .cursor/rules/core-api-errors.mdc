@@ -1,0 +1,26 @@
+---
+description: Throw vs Result vs clamp in src/core edit APIs
+globs: src/core/**/*.ts
+alwaysApply: false
+---
+
+# Core API errors
+
+How `src/core` functions signal failure depends on who is at fault and whether the op is continuous (drag) or discrete (create/toggle).
+
+**Throw (`RangeError` or `Error`) — caller misuse**
+
+- Invalid internal arguments the UI should never pass after hit-testing (e.g. out-of-range `boundaryIndex` in `dragBoundary`).
+- Do **not** no-op; misuse should fail loudly in dev/tests.
+- Model: `assertBoundaryIndexInRange` in `geometry.ts`.
+
+**`{ ok: false, reason }` — user or validation failure**
+
+- Rules the user can hit: invalid grid, unknown id, segment out of range, insufficient size.
+- Model: `createGrid`, `toggleSegment`, `deleteGrid`.
+
+**Always return a value — clamp, no throw**
+
+- Continuous geometry: `moveGrid`, valid `dragBoundary` calls clamp to page and neighbor gaps; invalid grid vs view may no-op an axis (see `clampTranslationDelta`).
+
+Do not mix patterns for the same class of mistake (e.g. bad index → throw, not silent `return grid`).

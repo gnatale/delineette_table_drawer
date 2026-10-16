@@ -1,0 +1,43 @@
+---
+description: Minimal-copy immutability when returning updated Grid or EditorState
+globs: src/core/**/*.ts
+alwaysApply: false
+---
+
+# Immutable grid updates (minimal copy)
+
+Core edit functions return new values; callers treat inputs as read-only. When building an updated `Grid` (or nested state), **only allocate new arrays/objects for fields that actually change**. Unchanged fields may keep the same reference via `{ ...prev, changedField }`.
+
+**Do**
+
+- Replace a field with a new array when its contents change (`map`, `filter`, spread-and-append).
+- Return the **same** `grid` reference when the op is a no-op (nothing changed).
+- Model: `moveGrid`, `dragBoundary`, `toggleSegment` (add/remove removal only).
+
+**Do not**
+
+- Shallow-copy unchanged arrays “for immutability” (`[...grid.removedSegments]` when removals did not change).
+- Deep-copy every `Grid` field on every call.
+
+```typescript
+// ❌ BAD — copies removals though only columns moved
+return {
+  ...grid,
+  colBoundaries,
+  removedSegments: [...grid.removedSegments],
+};
+
+// ✅ GOOD — new col array; rowBoundaries and removedSegments alias prev
+return { ...grid, colBoundaries };
+
+// ✅ GOOD — removals changed
+return {
+  ...grid,
+  removedSegments: [...grid.removedSegments, ref],
+};
+
+// ✅ GOOD — no-op
+return grid;
+```
+
+Never mutate `grid.colBoundaries`, `grid.rowBoundaries`, or `grid.removedSegments` in place.

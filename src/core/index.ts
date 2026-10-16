@@ -41,6 +41,7 @@ export {
   type SegmentToggleFailure,
   type ToggleSegmentResult,
 } from "./toggleSegment.ts";
+export { dragBoundary, moveGrid, type DragBoundaryAxis } from "./geometry.ts";
 export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,

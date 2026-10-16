@@ -1,0 +1,33 @@
+---
+description: Require brief JSDoc on every new function; note edge cases and choices
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Function descriptions
+
+Add a **short JSDoc** (one to three sentences) on every **new** function you introduce: exported APIs, React components, hooks, and module-local helpers that encode non-trivial rules.
+
+The description must state **what** the function does and **any behavior that is not obvious from the name**:
+
+- Validation failures, clamp vs throw vs `{ ok: false }`
+- Index or coordinate conventions (which index is `s`, what gets incremented)
+- Edge cases (empty input, span larger than page, no-op when unchanged)
+- Deliberate product or math choices (midpoint split, minimum gap, alias unchanged arrays)
+
+Skip JSDoc only for anonymous callbacks and one-liners with no domain meaning (e.g. `(x) => x + 1` in a `map`).
+
+Model: `clampTranslationDelta` and `moveGrid` in `geometry.ts`, `splitColumnSpan` in `splitSpan.ts`, `usePdfPages.ts`, `PageCanvas.tsx`.
+
+```typescript
+// ❌ BAD — no doc on a public edit op
+export function splitColumnSpan(grid: Grid, spanIndex: number): SplitSpanResult {
+
+// ✅ GOOD — purpose plus failure modes and remapping rule
+/** Inserts a vertical boundary at the span midpoint. Fails when the span is
+ * out of range or narrower than `2 * MIN_BOUNDARY_GAP_PT`. Increments
+ * `columnIndex` on removals where `columnIndex > spanIndex` only. */
+export function splitColumnSpan(grid: Grid, spanIndex: number): SplitSpanResult {
+```
+
+Inline comments still follow `code-comments.mdc` (constraints the reader cannot infer from JSDoc or names).

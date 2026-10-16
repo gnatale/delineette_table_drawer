@@ -1,14 +1,14 @@
 ---
-description: Brief JSDoc and comments only for non-obvious reasons
+description: Inline comments for non-obvious constraints in src
 globs: src/**/*.{ts,tsx}
 alwaysApply: false
 ---
 
-# Comments for implicit reasons
+# Inline comments
 
-**Exported hooks, components, and functions:** add a one- or two-sentence JSDoc when the job or a constraint is not obvious from the name. Model: `usePdfPages.ts`, `PageCanvas.tsx`. Skip JSDoc that only repeats the identifier.
+Function, hook, and component JSDoc → `function-descriptions.mdc`.
 
-**Inline comments:** add a short note when the code is correct for a reason the next reader would not see:
+Add a short **inline** or block comment when the code is correct for a reason the next reader would not see from names or JSDoc:
 
 - Pointer capture so drag continues when the pointer leaves the element
 - Resetting a zoom anchor so the next zoom must set it again
@@ -17,7 +17,7 @@ alwaysApply: false
 
 Comment the **constraint**, not the statement. Do not comment straightforward assignments, early returns, or JSX.
 
-Keep comments next to the line they explain. A few lines is enough; the `PageCanvas` render-cancellation JSDoc is the upper bound for length.
+Keep comments next to the line they explain. Inline comments: a few lines at most. Longer block comments are rare; the `PageCanvas` render-cancellation note is an upper bound for complex async or lifecycle behavior in UI code.
 
 ```typescript
 // ❌ BAD — restates the code

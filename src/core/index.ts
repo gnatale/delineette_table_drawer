@@ -43,6 +43,14 @@ export {
 } from "./toggleSegment.ts";
 export { dragBoundary, moveGrid, type DragBoundaryAxis } from "./geometry.ts";
 export {
+  splitColumnSpan,
+  splitRowSpan,
+  splitSpan,
+  type SplitSpanAxis,
+  type SplitSpanFailure,
+  type SplitSpanResult,
+} from "./splitSpan.ts";
+export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,
   type EditorState,

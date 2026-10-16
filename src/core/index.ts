@@ -64,6 +64,16 @@ export {
   type RotatePagesAction,
 } from "./rotatePages.ts";
 export {
+  commit,
+  editorStatesEqual,
+  HISTORY_CAP,
+  setStyle,
+  undo,
+  type History,
+  type SetStyleFailure,
+  type SetStyleResult,
+} from "./history.ts";
+export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,
   type EditorState,

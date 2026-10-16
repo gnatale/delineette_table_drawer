@@ -59,6 +59,11 @@ export {
   type RemoveSpanResult,
 } from "./removeSpan.ts";
 export {
+  rotatePages,
+  type RotatePageInput,
+  type RotatePagesAction,
+} from "./rotatePages.ts";
+export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,
   type EditorState,

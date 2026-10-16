@@ -369,13 +369,12 @@ At least one row and one column must remain.
 
 **Remove column span `s` (merge columns s and s+1):**
 
-- Delete boundary at index `s+1` (remove `colBoundaries[s+1]`).
-- Shift all x boundaries with index > s+1 left by width of span `s` (grid narrows; left edge fixed).
+- Delete boundary at index `s+1` (remove `colBoundaries[s+1]`). All other x coordinates stay unchanged—the merged span is wider; outer edges and unrelated boundaries do not move (undoing an mistaken split).
 - Drop vertical removed-segments on the deleted line (`columnIndex === s+1`).
 - Drop horizontal removed-segments on the removed span (`columnIndex === s`).
 - Decrement `columnIndex` by 1 on every remaining removed segment where `columnIndex > s`.
 
-**Remove row span `s`:** Symmetric on `rowIndex`. Drop horizontal removed-segments on the deleted line (`rowIndex === s+1`) and vertical removed-segments on the removed span (`rowIndex === s`), then decrement `rowIndex` by 1 wherever `rowIndex > s`. The **top** edge of the grid stays fixed in view space; lower boundaries move up.
+**Remove row span `s`:** Symmetric on `rowIndex`. Delete `rowBoundaries[s+1]` without changing other y values. Drop horizontal removed-segments on the deleted line (`rowIndex === s+1`) and vertical removed-segments on the removed span (`rowIndex === s`), then decrement `rowIndex` by 1 wherever `rowIndex > s`.
 
 ### 6.7 Merged cells (segment remove / restore)
 

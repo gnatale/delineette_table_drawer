@@ -51,6 +51,14 @@ export {
   type SplitSpanResult,
 } from "./splitSpan.ts";
 export {
+  removeColumnSpan,
+  removeRowSpan,
+  removeSpan,
+  type RemoveSpanAxis,
+  type RemoveSpanFailure,
+  type RemoveSpanResult,
+} from "./removeSpan.ts";
+export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,
   type EditorState,

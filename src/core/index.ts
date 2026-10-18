@@ -16,6 +16,11 @@ export {
   type SegmentRefValidationResult,
 } from "./validations.ts";
 export {
+  suggestGridFromText,
+  type SuggestGridFromTextFailure,
+  type SuggestGridFromTextResult,
+} from "./suggestGrid.ts";
+export {
   createGrid,
   createUniformGrid,
   type CreateGridFailure,

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import {
@@ -34,6 +34,14 @@ export type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 
 const DEFAULT_INITIAL_ROWS = 3;
 const DEFAULT_INITIAL_COLUMNS = 3;
+
+function parseUniformCount(raw: string): number | null {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return null;
+  }
+  return parsed;
+}
 
 export function useEditorSession(document: PDFDocumentProxy | null) {
   const [editorState, setEditorState] = useState<EditorState>(emptyEditorState);
@@ -230,6 +238,26 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     [runSpanOp],
   );
 
+  const onInitialRowsChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const next = parseUniformCount(event.target.value);
+      if (next != null) {
+        setInitialRows(next);
+      }
+    },
+    [],
+  );
+
+  const onInitialColumnsChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const next = parseUniformCount(event.target.value);
+      if (next != null) {
+        setInitialColumns(next);
+      }
+    },
+    [],
+  );
+
   return {
     editorState,
     setEditorState,
@@ -260,6 +288,8 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     splitColumnEnabled: spanActions.splitColumnEnabled,
     removeRowEnabled: spanActions.removeRowEnabled,
     removeColumnEnabled: spanActions.removeColumnEnabled,
+    onInitialRowsChange,
+    onInitialColumnsChange,
   };
 }
 

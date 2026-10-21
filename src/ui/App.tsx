@@ -46,6 +46,22 @@ export default function App() {
         onZoomOut={onZoomOut}
         onFitWidth={onFitWidth}
         documentOpen={status === "ready"}
+        tool={editorSession.tool}
+        onToolChange={editorSession.setTool}
+        suggestFromText={editorSession.suggestFromText}
+        onSuggestFromTextChange={editorSession.setSuggestFromText}
+        initialRows={editorSession.initialRows}
+        initialColumns={editorSession.initialColumns}
+        onInitialRowsChange={editorSession.onInitialRowsChange}
+        onInitialColumnsChange={editorSession.onInitialColumnsChange}
+        onSplitRow={editorSession.onSplitRow}
+        onSplitColumn={editorSession.onSplitColumn}
+        onRemoveRow={editorSession.onRemoveRow}
+        onRemoveColumn={editorSession.onRemoveColumn}
+        splitRowEnabled={editorSession.splitRowEnabled}
+        splitColumnEnabled={editorSession.splitColumnEnabled}
+        removeRowEnabled={editorSession.removeRowEnabled}
+        removeColumnEnabled={editorSession.removeColumnEnabled}
       />
       <DocumentView
         ref={documentViewRef}

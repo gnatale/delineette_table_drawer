@@ -1,5 +1,6 @@
 import { useRef, type ChangeEvent } from "react";
 
+import type { EditorTool } from "../editor/useEditorSession.ts";
 import { formatZoomPercent } from "../shared/zoom.ts";
 import "./Toolbar.css";
 
@@ -10,6 +11,22 @@ type ToolbarProps = {
   onZoomOut: () => void;
   onFitWidth: () => void;
   documentOpen: boolean;
+  tool: EditorTool;
+  onToolChange: (tool: EditorTool) => void;
+  suggestFromText: boolean;
+  onSuggestFromTextChange: (enabled: boolean) => void;
+  initialRows: number;
+  initialColumns: number;
+  onInitialRowsChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onInitialColumnsChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSplitRow: () => void;
+  onSplitColumn: () => void;
+  onRemoveRow: () => void;
+  onRemoveColumn: () => void;
+  splitRowEnabled: boolean;
+  splitColumnEnabled: boolean;
+  removeRowEnabled: boolean;
+  removeColumnEnabled: boolean;
 };
 
 export function Toolbar({
@@ -19,6 +36,22 @@ export function Toolbar({
   onZoomOut,
   onFitWidth,
   documentOpen,
+  tool,
+  onToolChange,
+  suggestFromText,
+  onSuggestFromTextChange,
+  initialRows,
+  initialColumns,
+  onInitialRowsChange,
+  onInitialColumnsChange,
+  onSplitRow,
+  onSplitColumn,
+  onRemoveRow,
+  onRemoveColumn,
+  splitRowEnabled,
+  splitColumnEnabled,
+  removeRowEnabled,
+  removeColumnEnabled,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -34,6 +67,8 @@ export function Toolbar({
     }
   };
 
+  const editorDisabled = !documentOpen;
+
   return (
     <header className="toolbar">
       <h1 className="toolbar-title">Delineette - PDF Table Grid Drawer</h1>
@@ -48,6 +83,114 @@ export function Toolbar({
           className="toolbar-file-input"
           onChange={onFileChange}
         />
+        <span className="toolbar-separator" aria-hidden="true" />
+        <div
+          className="toolbar-tool-group"
+          role="group"
+          aria-label="Grid tools"
+        >
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Select"
+            aria-pressed={tool === "select"}
+            disabled={editorDisabled}
+            onClick={() => onToolChange("select")}
+          >
+            Select
+          </button>
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Create grid"
+            aria-pressed={tool === "create"}
+            disabled={editorDisabled}
+            onClick={() => onToolChange("create")}
+          >
+            Create grid
+          </button>
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Remove segment"
+            aria-pressed={tool === "remove-segment"}
+            disabled={editorDisabled}
+            onClick={() => onToolChange("remove-segment")}
+          >
+            Remove segment
+          </button>
+        </div>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <label className="toolbar-field">
+          <input
+            type="checkbox"
+            checked={suggestFromText}
+            disabled={editorDisabled}
+            onChange={(event) => onSuggestFromTextChange(event.target.checked)}
+          />
+          <span>Suggest from text</span>
+        </label>
+        <label className="toolbar-field">
+          <span className="toolbar-field-label">Rows</span>
+          <input
+            type="number"
+            className="toolbar-number"
+            min={1}
+            value={initialRows}
+            disabled={editorDisabled}
+            aria-label="Rows"
+            onChange={onInitialRowsChange}
+          />
+        </label>
+        <label className="toolbar-field">
+          <span className="toolbar-field-label">Columns</span>
+          <input
+            type="number"
+            className="toolbar-number"
+            min={1}
+            value={initialColumns}
+            disabled={editorDisabled}
+            aria-label="Columns"
+            onChange={onInitialColumnsChange}
+          />
+        </label>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Split row"
+          disabled={!splitRowEnabled}
+          onClick={onSplitRow}
+        >
+          Split row
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Split column"
+          disabled={!splitColumnEnabled}
+          onClick={onSplitColumn}
+        >
+          Split column
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Remove row"
+          disabled={!removeRowEnabled}
+          onClick={onRemoveRow}
+        >
+          Remove row
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Remove column"
+          disabled={!removeColumnEnabled}
+          onClick={onRemoveColumn}
+        >
+          Remove column
+        </button>
         <span className="toolbar-separator" aria-hidden="true" />
         <button
           type="button"

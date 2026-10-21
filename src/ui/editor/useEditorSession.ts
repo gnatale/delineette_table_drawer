@@ -4,6 +4,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   createGrid,
   createUniformGrid,
+  deleteGrid,
   dragBoundary,
   moveGrid,
   removeColumnSpan,
@@ -238,6 +239,21 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     [runSpanOp],
   );
 
+  const onDeleteGrid = useCallback(() => {
+    if (!effectiveSelection) {
+      return;
+    }
+    const gridId = effectiveSelection.gridId;
+    setEditorState((prev) => {
+      const result = deleteGrid(prev, gridId);
+      if (!result.ok) {
+        return prev;
+      }
+      return result.value;
+    });
+    setSelection(null);
+  }, [effectiveSelection]);
+
   const onInitialRowsChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const next = parseUniformCount(event.target.value);
@@ -284,6 +300,8 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     onSplitColumn,
     onRemoveRow,
     onRemoveColumn,
+    onDeleteGrid,
+    deleteGridEnabled: effectiveSelection !== null,
     splitRowEnabled: spanActions.splitRowEnabled,
     splitColumnEnabled: spanActions.splitColumnEnabled,
     removeRowEnabled: spanActions.removeRowEnabled,

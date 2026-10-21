@@ -58,6 +58,8 @@ export default function App() {
         onSplitColumn={editorSession.onSplitColumn}
         onRemoveRow={editorSession.onRemoveRow}
         onRemoveColumn={editorSession.onRemoveColumn}
+        onDeleteGrid={editorSession.onDeleteGrid}
+        deleteGridEnabled={editorSession.deleteGridEnabled}
         splitRowEnabled={editorSession.splitRowEnabled}
         splitColumnEnabled={editorSession.splitColumnEnabled}
         removeRowEnabled={editorSession.removeRowEnabled}

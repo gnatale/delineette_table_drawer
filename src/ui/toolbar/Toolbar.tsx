@@ -23,6 +23,8 @@ type ToolbarProps = {
   onSplitColumn: () => void;
   onRemoveRow: () => void;
   onRemoveColumn: () => void;
+  onDeleteGrid: () => void;
+  deleteGridEnabled: boolean;
   splitRowEnabled: boolean;
   splitColumnEnabled: boolean;
   removeRowEnabled: boolean;
@@ -48,6 +50,8 @@ export function Toolbar({
   onSplitColumn,
   onRemoveRow,
   onRemoveColumn,
+  onDeleteGrid,
+  deleteGridEnabled,
   splitRowEnabled,
   splitColumnEnabled,
   removeRowEnabled,
@@ -190,6 +194,15 @@ export function Toolbar({
           onClick={onRemoveColumn}
         >
           Remove column
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Delete grid"
+          disabled={!deleteGridEnabled}
+          onClick={onDeleteGrid}
+        >
+          Delete grid
         </button>
         <span className="toolbar-separator" aria-hidden="true" />
         <button

@@ -1,0 +1,16 @@
+---
+description: Run lint and typecheck before finishing code changes
+alwaysApply: true
+---
+
+# Lint and typecheck before done
+
+When you **change project code** (source, tests, config) and are about to **mark the task complete** or tell the user the work is ready:
+
+1. From the repo root, run **`npm run lint`** and **`npm run typecheck`**.
+2. **Fix failures** and re-run until both pass. Do not finish while either fails.
+3. Run **`npm test`** when you changed tests or behavior covered by Vitest.
+
+Skip this when the task was **read-only** (questions, review) or you made **no file edits**.
+
+Do not stage files or run the Git pre-commit hook for this check. Prefer these commands over IDE diagnostics alone (e.g. `react-hooks/set-state-in-effect`).

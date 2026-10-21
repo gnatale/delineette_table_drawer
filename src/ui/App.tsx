@@ -6,6 +6,7 @@ import {
 } from "./document/DocumentView.tsx";
 import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
+import { useEditorSession } from "./editor/useEditorSession.ts";
 import { usePdfDocument } from "./usePdfDocument.ts";
 import "./App.css";
 
@@ -19,6 +20,9 @@ export default function App() {
 
   const { status, errorMessage, document, onOpenFile } =
     usePdfDocument(onOpened);
+
+  const editorSession = useEditorSession(document);
+  void editorSession;
 
   const onZoomIn = useCallback(() => {
     zoomInFromToolbar(scale, documentViewRef.current, setScale);

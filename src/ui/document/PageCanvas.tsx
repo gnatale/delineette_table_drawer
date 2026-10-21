@@ -7,6 +7,8 @@ import "./PageCanvas.css";
 type PageCanvasProps = {
   page: PDFPageProxy;
   scale: number;
+  /** Viewport rotation in degrees (PDF /Rotate plus user offset). */
+  rotation: number;
 };
 
 /**
@@ -17,7 +19,7 @@ type PageCanvasProps = {
  * (unmount or before the next run) so an older, slower render never finishes
  * after a newer scale or document.
  */
-export function PageCanvas({ page, scale }: PageCanvasProps) {
+export function PageCanvas({ page, scale, rotation }: PageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -26,12 +28,12 @@ export function PageCanvas({ page, scale }: PageCanvasProps) {
       return;
     }
 
-    const handle = renderPageToCanvas({ page, canvas, scale });
+    const handle = renderPageToCanvas({ page, canvas, scale, rotation });
 
     return () => {
       handle.cancel();
     };
-  }, [page, scale]);
+  }, [page, rotation, scale]);
 
   return (
     <canvas

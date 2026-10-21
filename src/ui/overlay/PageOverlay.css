@@ -1,0 +1,45 @@
+.page-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: none;
+}
+
+.page-overlay--select {
+  cursor: default;
+}
+
+.page-overlay--create {
+  cursor: crosshair;
+}
+
+.page-overlay--remove-segment {
+  cursor: pointer;
+}
+
+.page-overlay line,
+.page-overlay rect {
+  pointer-events: none;
+  fill: none;
+}
+
+.page-overlay__rubber-band {
+  stroke: #0066cc;
+  stroke-width: 1px;
+  fill: rgb(0 102 204 / 12%);
+}
+
+.page-overlay__selection rect,
+.page-overlay__selection line {
+  stroke: #0066cc;
+  stroke-width: 1.5px;
+  fill: none;
+}
+
+.page-overlay__pointer-hit {
+  stroke: #0066cc;
+  stroke-width: 2px;
+  pointer-events: none;
+}

@@ -1,0 +1,493 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+
+import { MIN_BOUNDARY_GAP_PT, suggestGridFromText } from "../../core/index.ts";
+import type { Grid, Rect, ViewSize } from "../../core/types.ts";
+import {
+  clientPointToView,
+  cssPixelsToViewPoints,
+  HIT_TOLERANCE_CSS_PX,
+} from "../../pdf/pointer.ts";
+import type { ViewPoint } from "../../pdf/viewSpace.ts";
+import type { EditorSession } from "../editor/useEditorSession.ts";
+import type { TextBoxCache } from "../useTextBoxCache.ts";
+import {
+  hitTestSegment,
+  hitTestSelect,
+  type SegmentHit,
+  type SelectHit,
+} from "../editor/hitTest.ts";
+import type { PageFrameData } from "../document/usePageFrame.ts";
+import {
+  clampCreateRect,
+  gridStyleStroke,
+  highlightForPointerHit,
+  paintSegments,
+  selectionChromeForPage,
+  type PointerHitHighlight,
+} from "./overlayPaint.ts";
+
+type UsePageOverlayArgs = {
+  page: PDFPageProxy;
+  frame: PageFrameData;
+  scale: number;
+  document: PDFDocumentProxy | null;
+  session: EditorSession;
+  textBoxCache: TextBoxCache;
+  spaceHeldRef: RefObject<boolean>;
+};
+
+type GestureState =
+  | {
+      kind: "create";
+      pointerId: number;
+      start: ViewPoint;
+      scale: number;
+    }
+  | {
+      kind: "move";
+      pointerId: number;
+      gridId: string;
+      startGrid: Grid;
+      start: ViewPoint;
+      scale: number;
+    }
+  | {
+      kind: "boundary";
+      pointerId: number;
+      gridId: string;
+      startGrid: Grid;
+      axis: "column" | "row";
+      boundaryIndex: number;
+      scale: number;
+    };
+
+function viewSizeFromFrame(frame: PageFrameData): ViewSize {
+  return { viewWidth: frame.viewWidth, viewHeight: frame.viewHeight };
+}
+
+function pointFromPointer(
+  event: ReactPointerEvent<SVGSVGElement>,
+  frame: PageFrameData,
+): ViewPoint | null {
+  const target = event.currentTarget;
+  const { clientWidth, clientHeight } = target;
+  if (clientWidth <= 0 || clientHeight <= 0) {
+    return null;
+  }
+  return clientPointToView(
+    event.nativeEvent.offsetX,
+    event.nativeEvent.offsetY,
+    { clientWidth, clientHeight },
+    frame.viewport,
+    frame.geometry,
+    frame.effectiveRotate,
+  );
+}
+
+function rectLargeEnough(rect: Rect): boolean {
+  return (
+    rect.xMax - rect.xMin >= MIN_BOUNDARY_GAP_PT &&
+    rect.yMax - rect.yMin >= MIN_BOUNDARY_GAP_PT
+  );
+}
+
+/**
+ * Pointer gestures and hit-testing for one page overlay. Converts
+ * events to view space and delegates edits to the editor session.
+ */
+export function usePageOverlay({
+  page,
+  frame,
+  scale,
+  document,
+  session,
+  textBoxCache,
+  spaceHeldRef,
+}: UsePageOverlayArgs) {
+  const gestureRef = useRef<GestureState | null>(null);
+  const documentRef = useRef(document);
+
+  useEffect(() => {
+    documentRef.current = document;
+  }, [document]);
+
+  const [pointerHit, setPointerHit] = useState<SelectHit | SegmentHit | null>(
+    null,
+  );
+  const [rubberBand, setRubberBand] = useState<Rect | null>(null);
+  const [createPointer, setCreatePointer] = useState<ViewPoint | null>(null);
+
+  const tolerance = useMemo(
+    () => cssPixelsToViewPoints(HIT_TOLERANCE_CSS_PX, scale, frame.userUnit),
+    [frame.userUnit, scale],
+  );
+
+  const view = useMemo(() => viewSizeFromFrame(frame), [frame]);
+
+  const cancelGesture = useCallback(
+    (event: ReactPointerEvent<SVGSVGElement>) => {
+      gestureRef.current = null;
+      setRubberBand(null);
+      setCreatePointer(null);
+      const el = event.currentTarget;
+      if (el.hasPointerCapture(event.pointerId)) {
+        el.releasePointerCapture(event.pointerId);
+      }
+    },
+    [],
+  );
+
+  const finishCreate = useCallback(
+    async (rect: Rect, generationDocument: PDFDocumentProxy | null) => {
+      if (!rectLargeEnough(rect)) {
+        return;
+      }
+
+      const pageIndex = frame.pageIndex;
+
+      if (session.suggestFromText) {
+        const boxes = await textBoxCache.getTextViewBoxes({
+          page,
+          geometry: frame.geometry,
+          effectiveRotate: frame.effectiveRotate,
+        });
+        if (documentRef.current !== generationDocument) {
+          /* Document changed while we were waiting for text boxes. */
+          return;
+        }
+        const suggested = suggestGridFromText(boxes, rect);
+        if (suggested.ok) {
+          session.tryCreateGrid(
+            {
+              id: session.newGridId(),
+              pageIndex,
+              colBoundaries: suggested.colBoundaries,
+              rowBoundaries: suggested.rowBoundaries,
+            },
+            view,
+          );
+          return;
+        }
+        if (suggested.reason === "bbox_too_small") {
+          return;
+        }
+      }
+
+      if (documentRef.current !== generationDocument) {
+        /* Document changed while we were waiting for text boxes. */
+        return;
+      }
+      session.tryCreateUniformGrid(
+        {
+          id: session.newGridId(),
+          pageIndex,
+          rect,
+          rows: session.initialRows,
+          columns: session.initialColumns,
+        },
+        view,
+      );
+    },
+    [
+      frame.effectiveRotate,
+      frame.geometry,
+      frame.pageIndex,
+      page,
+      session,
+      textBoxCache,
+      view,
+    ],
+  );
+
+  const updatePointerHit = useCallback(
+    (point: ViewPoint | null) => {
+      if (!point) {
+        setPointerHit(null);
+        return;
+      }
+      const { grids } = session.editorState;
+      if (session.tool === "create") {
+        setPointerHit(null);
+        return;
+      }
+      if (session.tool === "remove-segment") {
+        setPointerHit(
+          hitTestSegment(point, grids, frame.pageIndex, tolerance) ?? null,
+        );
+        return;
+      }
+      setPointerHit(
+        hitTestSelect(point, grids, frame.pageIndex, tolerance) ?? null,
+      );
+    },
+    [frame.pageIndex, session.editorState, session.tool, tolerance],
+  );
+
+  /**
+   * Primary-button down on the page SVG. Evaluates cases in order; later steps
+   * capture the pointer and call `stopPropagation` so document pan does not run.
+   *
+   * 1. Non-primary button or Space held — no overlay handling; event bubbles so
+   *    `document-scroll` can pan (middle button or Space + primary drag).
+   * 2. Canvas not laid out (`point` null) — no-op.
+   * 3. Remove-segment tool, or Select + Shift — segment hit test; toggles removal
+   *    when a segment is hit; does not capture (click only).
+   * 4. Create tool — starts a create gesture and zero-size rubber band; move/up
+   *    finish the grid (suggest or uniform).
+   * 5. Select tool, no hit — clears selection and releases capture.
+   * 6. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
+   * 7. Select tool, interior hit — sets span selection and starts move-grid gesture.
+   */
+  const onPointerDown = useCallback(
+    (event: ReactPointerEvent<SVGSVGElement>) => {
+      if (event.button !== 0 || spaceHeldRef.current) {
+        /* Let pointer events bubble to document-scroll so pan can run
+         * (middle button, or Space + primary drag). */
+        return;
+      }
+
+      const point = pointFromPointer(event, frame);
+      if (!point) {
+        return;
+      }
+
+      const { grids } = session.editorState;
+
+      if (
+        session.tool === "remove-segment" ||
+        (event.shiftKey && session.tool === "select")
+      ) {
+        event.stopPropagation();
+        const hit = hitTestSegment(point, grids, frame.pageIndex, tolerance);
+        if (hit) {
+          session.onToggleSegment(hit.gridId, hit.ref);
+        }
+        return;
+      }
+
+      event.stopPropagation();
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+
+      if (session.tool === "create") {
+        gestureRef.current = {
+          kind: "create",
+          pointerId: event.pointerId,
+          start: point,
+          scale,
+        };
+        setCreatePointer(point);
+        setRubberBand({
+          xMin: point.x,
+          xMax: point.x,
+          yMin: point.y,
+          yMax: point.y,
+        });
+        return;
+      }
+
+      const hit = hitTestSelect(point, grids, frame.pageIndex, tolerance);
+      if (!hit) {
+        session.setSelection(null);
+        cancelGesture(event);
+        return;
+      }
+
+      if (hit.kind === "boundary") {
+        const grid = grids.find((entry) => entry.id === hit.gridId);
+        if (!grid) {
+          cancelGesture(event);
+          return;
+        }
+        gestureRef.current = {
+          kind: "boundary",
+          pointerId: event.pointerId,
+          gridId: hit.gridId,
+          startGrid: grid,
+          axis: hit.axis,
+          boundaryIndex: hit.boundaryIndex,
+          scale,
+        };
+        return;
+      }
+
+      if (hit.kind === "interior") {
+        session.setSelection({
+          gridId: hit.gridId,
+          rowSpan: hit.rowSpan,
+          columnSpan: hit.columnSpan,
+        });
+        const grid = grids.find((entry) => entry.id === hit.gridId);
+        if (!grid) {
+          cancelGesture(event);
+          return;
+        }
+        gestureRef.current = {
+          kind: "move",
+          pointerId: event.pointerId,
+          gridId: hit.gridId,
+          startGrid: grid,
+          start: point,
+          scale,
+        };
+        return;
+      }
+
+      cancelGesture(event);
+    },
+    [cancelGesture, frame, scale, session, spaceHeldRef, tolerance],
+  );
+
+  const onPointerMove = useCallback(
+    (event: ReactPointerEvent<SVGSVGElement>) => {
+      const gesture = gestureRef.current;
+      const point = pointFromPointer(event, frame);
+
+      /* Hover or a non-dragging pointer: only update hit highlight, not grid edits. */
+      if (!gesture || event.pointerId !== gesture.pointerId) {
+        updatePointerHit(point);
+        return;
+      }
+
+      if (gesture.scale !== scale) {
+        /* Pointer scale changed while dragging: cancel gesture. */
+        cancelGesture(event);
+        return;
+      }
+
+      if (gesture.kind === "create") {
+        if (!point) {
+          return;
+        }
+        setCreatePointer(point);
+        setRubberBand(
+          clampCreateRect(
+            gesture.start,
+            point,
+            frame.viewWidth,
+            frame.viewHeight,
+          ),
+        );
+        return;
+      }
+
+      if (!point) {
+        return;
+      }
+
+      if (gesture.kind === "move") {
+        session.onMoveGrid(
+          gesture.gridId,
+          gesture.startGrid,
+          point.x - gesture.start.x,
+          point.y - gesture.start.y,
+          view,
+        );
+        return;
+      }
+
+      const newCoordinate = gesture.axis === "column" ? point.x : point.y;
+      session.onDragBoundary(
+        gesture.gridId,
+        gesture.startGrid,
+        gesture.axis,
+        gesture.boundaryIndex,
+        newCoordinate,
+        view,
+      );
+    },
+    [cancelGesture, frame, scale, session, updatePointerHit, view],
+  );
+
+  const onPointerUp = useCallback(
+    (event: ReactPointerEvent<SVGSVGElement>) => {
+      const gesture = gestureRef.current;
+      if (!gesture || event.pointerId !== gesture.pointerId) {
+        return;
+      }
+
+      if (gesture.kind === "create") {
+        const end = pointFromPointer(event, frame) ?? createPointer;
+        const rect =
+          end &&
+          clampCreateRect(
+            gesture.start,
+            end,
+            frame.viewWidth,
+            frame.viewHeight,
+          );
+        if (rect) {
+          void finishCreate(rect, documentRef.current);
+        }
+      }
+
+      cancelGesture(event);
+    },
+    [cancelGesture, createPointer, finishCreate, frame],
+  );
+
+  const onPointerLeave = useCallback(() => {
+    setPointerHit(null);
+  }, []);
+
+  const { active, removed } = useMemo(
+    () => paintSegments(session.editorState.grids, frame.pageIndex),
+    [frame.pageIndex, session.editorState.grids],
+  );
+
+  const selectionChrome = useMemo(
+    () =>
+      selectionChromeForPage(
+        session.editorState.grids,
+        frame.pageIndex,
+        session.selection,
+      ),
+    [frame.pageIndex, session.editorState.grids, session.selection],
+  );
+
+  const pointerHitHighlight = useMemo(
+    (): PointerHitHighlight =>
+      highlightForPointerHit(session.editorState.grids, pointerHit),
+    [pointerHit, session.editorState.grids],
+  );
+
+  const stroke = gridStyleStroke(session.editorState.style);
+
+  const cursorClass =
+    session.tool === "create"
+      ? "page-overlay--create"
+      : session.tool === "remove-segment"
+        ? "page-overlay--remove-segment"
+        : "page-overlay--select";
+
+  return {
+    pageIndex: frame.pageIndex,
+    viewWidth: frame.viewWidth,
+    viewHeight: frame.viewHeight,
+    cursorClass,
+    stroke,
+    activeSegments: active,
+    removedSegments: removed,
+    rubberBand,
+    selectionChrome,
+    pointerHitHighlight,
+    pointerHandlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel: onPointerUp,
+      onPointerLeave,
+    },
+  };
+}
+
+export type PageOverlayModel = ReturnType<typeof usePageOverlay>;

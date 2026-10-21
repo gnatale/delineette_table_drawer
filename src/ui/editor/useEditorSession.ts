@@ -137,8 +137,14 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
   );
 
   const onMoveGrid = useCallback(
-    (gridId: string, dx: number, dy: number, view: ViewSize) => {
-      updateGrid(gridId, (grid) => moveGrid(grid, dx, dy, view));
+    (
+      gridId: string,
+      startGrid: Grid,
+      dx: number,
+      dy: number,
+      view: ViewSize,
+    ) => {
+      updateGrid(gridId, () => moveGrid(startGrid, dx, dy, view));
     },
     [updateGrid],
   );
@@ -146,13 +152,14 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
   const onDragBoundary = useCallback(
     (
       gridId: string,
+      startGrid: Grid,
       axis: DragBoundaryAxis,
       boundaryIndex: number,
       newCoordinate: number,
       view: ViewSize,
     ) => {
-      updateGrid(gridId, (grid) =>
-        dragBoundary(grid, axis, boundaryIndex, newCoordinate, view),
+      updateGrid(gridId, () =>
+        dragBoundary(startGrid, axis, boundaryIndex, newCoordinate, view),
       );
     },
     [updateGrid],

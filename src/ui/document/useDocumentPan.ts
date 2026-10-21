@@ -114,5 +114,5 @@ export function useDocumentPan(scrollRef: RefObject<HTMLDivElement | null>) {
     [scrollRef],
   );
 
-  return { isPanning, onPointerDown, onPointerMove, endPan };
+  return { isPanning, onPointerDown, onPointerMove, endPan, spaceHeldRef };
 }

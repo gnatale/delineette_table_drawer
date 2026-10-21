@@ -2,7 +2,9 @@ import { useCallback, useImperativeHandle, useRef } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { nearestPage, scaleToFitWidth } from "./fitWidth.ts";
-import { PageCanvas } from "./PageCanvas.tsx";
+import type { EditorSession } from "../editor/useEditorSession.ts";
+import type { TextBoxCache } from "../useTextBoxCache.ts";
+import { PageFrame } from "./PageFrame.tsx";
 import { useDocumentPan } from "./useDocumentPan.ts";
 import { useDocumentZoom } from "./useDocumentZoom.ts";
 import { usePdfPages } from "./usePdfPages.ts";
@@ -24,6 +26,8 @@ type DocumentViewProps = {
   onScaleChange: (scale: number) => void;
   status: "empty" | "loading" | "ready" | "error";
   errorMessage: string | null;
+  editorSession: EditorSession;
+  textBoxCache: TextBoxCache;
   ref?: React.Ref<DocumentViewHandle>;
 };
 
@@ -33,6 +37,8 @@ export function DocumentView({
   onScaleChange,
   status,
   errorMessage,
+  editorSession,
+  textBoxCache,
   ref,
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -105,13 +111,20 @@ export function DocumentView({
       {showPages && (
         <div ref={pageStackRef} className="page-stack">
           {pages.map((page) => (
-            <div
+            <PageFrame
               key={page.pageNumber}
-              className="page-wrapper"
-              data-page-wrapper={page.pageNumber}
-            >
-              <PageCanvas page={page} scale={scale} />
-            </div>
+              page={page}
+              scale={scale}
+              rotationOffset={
+                editorSession.editorState.pageRotationOffsets[
+                  page.pageNumber - 1
+                ] ?? 0
+              }
+              document={document}
+              session={editorSession}
+              textBoxCache={textBoxCache}
+              spaceHeldRef={pan.spaceHeldRef}
+            />
           ))}
         </div>
       )}

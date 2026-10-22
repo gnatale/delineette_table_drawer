@@ -66,6 +66,28 @@ test("creates a uniform 3×3 grid when suggest is off", async ({ page }) => {
   expect(activeSegmentCount(lines)).toBe(24);
 });
 
+test("downloads annotated PDF after creating a grid", async ({ page }) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
+  await page.getByRole("button", { name: "Create grid" }).click();
+  await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PDF" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("annotated.pdf");
+
+  const savePath = await download.path();
+  expect(savePath).toBeTruthy();
+  const header = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of header) {
+    chunks.push(Buffer.from(chunk));
+  }
+  const bytes = Buffer.concat(chunks);
+  expect(bytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+});
+
 test("ignores a create drag smaller than MIN_BOUNDARY_GAP_PT on either axis", async ({
   page,
 }) => {

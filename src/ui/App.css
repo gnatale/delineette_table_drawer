@@ -3,3 +3,11 @@
   flex-direction: column;
   height: 100%;
 }
+
+.app-export-error {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #fde8e8;
+  color: #8b1a1a;
+  font-size: 0.875rem;
+}

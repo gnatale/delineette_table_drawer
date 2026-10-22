@@ -36,9 +36,11 @@ function isPasswordException(error: unknown): boolean {
   );
 }
 
-function documentLoadOptions(data: ArrayBuffer) {
+function documentLoadOptions(data: ArrayBuffer | Uint8Array) {
+  const copy =
+    data instanceof Uint8Array ? data.slice() : new Uint8Array(data).slice();
   return {
-    data: new Uint8Array(data),
+    data: copy,
     cMapUrl: `${PDFJS_ASSET_BASE}/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${PDFJS_ASSET_BASE}/standard_fonts/`,
@@ -49,7 +51,7 @@ function documentLoadOptions(data: ArrayBuffer) {
  * Load a PDF from in-memory bytes. Rejects password-protected files without prompting.
  */
 export async function loadDocument(
-  data: ArrayBuffer,
+  data: ArrayBuffer | Uint8Array,
 ): Promise<PDFDocumentProxy> {
   ensurePdfWorker();
 

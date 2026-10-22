@@ -31,6 +31,8 @@ type ToolbarProps = {
   removeColumnEnabled: boolean;
   onUndo: () => void;
   canUndo: boolean;
+  onExportPdf: () => void;
+  isExporting: boolean;
 };
 
 export function Toolbar({
@@ -60,6 +62,8 @@ export function Toolbar({
   removeColumnEnabled,
   onUndo,
   canUndo,
+  onExportPdf,
+  isExporting,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,6 +87,15 @@ export function Toolbar({
       <div className="toolbar-actions">
         <button type="button" className="toolbar-button" onClick={onPickFile}>
           Open PDF
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Export PDF"
+          disabled={editorDisabled || isExporting}
+          onClick={onExportPdf}
+        >
+          Export PDF
         </button>
         <input
           ref={fileInputRef}

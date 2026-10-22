@@ -9,6 +9,7 @@ import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
 import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
 import { usePdfDocument } from "./usePdfDocument.ts";
+import { usePdfExport } from "./usePdfExport.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
 import "./App.css";
 
@@ -20,12 +21,17 @@ export default function App() {
     setScale(1);
   }, []);
 
-  const { status, errorMessage, document, onOpenFile } =
+  const { status, errorMessage, document, onOpenFile, getSourceBytes } =
     usePdfDocument(onOpened);
 
   const textBoxCache = useTextBoxCache(document);
   const editorSession = useEditorSession(document);
   const documentOpen = status === "ready";
+  const pdfExport = usePdfExport(
+    document,
+    getSourceBytes,
+    editorSession.editorState,
+  );
 
   useEditorUndoShortcut({
     onUndo: editorSession.onUndo,
@@ -47,9 +53,18 @@ export default function App() {
 
   return (
     <div className="app">
+      {pdfExport.exportError ? (
+        <p className="app-export-error" role="alert">
+          {pdfExport.exportError}
+        </p>
+      ) : null}
       <Toolbar
         scale={scale}
         onOpenFile={onOpenFile}
+        onExportPdf={() => {
+          void pdfExport.onExportPdf();
+        }}
+        isExporting={pdfExport.isExporting}
         onZoomIn={onZoomIn}
         onZoomOut={onZoomOut}
         onFitWidth={onFitWidth}

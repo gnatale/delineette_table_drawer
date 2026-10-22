@@ -10,7 +10,7 @@ export function usePdfDocument(onOpened: () => void) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
 
-  const sourceBytesRef = useRef<ArrayBuffer | null>(null);
+  const sourceBytesRef = useRef<Uint8Array | null>(null);
   const documentRef = useRef<PDFDocumentProxy | null>(null);
   // Increments on every open so an in-flight load can tell it is no longer
   // the latest and drop its result instead of replacing the newer document.
@@ -40,9 +40,10 @@ export function usePdfDocument(onOpened: () => void) {
       setErrorMessage(null);
       destroyDocument();
 
-      let bytes: ArrayBuffer;
+      let ownedCopy: Uint8Array;
       try {
-        bytes = await file.arrayBuffer();
+        const bytes = await file.arrayBuffer();
+        ownedCopy = new Uint8Array(bytes).slice();
       } catch {
         setStatus("error");
         setErrorMessage("Could not read this file.");
@@ -53,10 +54,10 @@ export function usePdfDocument(onOpened: () => void) {
         return;
       }
 
-      sourceBytesRef.current = bytes;
+      sourceBytesRef.current = ownedCopy;
 
       try {
-        const pdf = await loadDocument(bytes);
+        const pdf = await loadDocument(ownedCopy);
         if (loadGenerationRef.current !== generation) {
           void pdf.cleanup();
           return;
@@ -80,5 +81,9 @@ export function usePdfDocument(onOpened: () => void) {
     [destroyDocument, onOpened],
   );
 
-  return { status, errorMessage, document, onOpenFile };
+  const getSourceBytes = useCallback((): Uint8Array | null => {
+    return sourceBytesRef.current;
+  }, []);
+
+  return { status, errorMessage, document, onOpenFile, getSourceBytes };
 }

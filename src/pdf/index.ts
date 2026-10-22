@@ -43,3 +43,9 @@ export {
   type PdfPoint,
   type ViewPoint,
 } from "./viewSpace.ts";
+export {
+  exportAnnotatedPdf,
+  ExportPdfError,
+  parseStrokeColorHex,
+  type ExportAnnotatedPdfInput,
+} from "./exportPdf.ts";

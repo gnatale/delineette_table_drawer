@@ -29,6 +29,8 @@ type ToolbarProps = {
   splitColumnEnabled: boolean;
   removeRowEnabled: boolean;
   removeColumnEnabled: boolean;
+  onUndo: () => void;
+  canUndo: boolean;
 };
 
 export function Toolbar({
@@ -56,6 +58,8 @@ export function Toolbar({
   splitColumnEnabled,
   removeRowEnabled,
   removeColumnEnabled,
+  onUndo,
+  canUndo,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -87,6 +91,16 @@ export function Toolbar({
           className="toolbar-file-input"
           onChange={onFileChange}
         />
+        <span className="toolbar-separator" aria-hidden="true" />
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Undo"
+          disabled={editorDisabled || !canUndo}
+          onClick={onUndo}
+        >
+          Undo
+        </button>
         <span className="toolbar-separator" aria-hidden="true" />
         <div
           className="toolbar-tool-group"

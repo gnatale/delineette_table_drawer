@@ -7,6 +7,7 @@ import {
 import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
+import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
 import { usePdfDocument } from "./usePdfDocument.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
 import "./App.css";
@@ -24,6 +25,13 @@ export default function App() {
 
   const textBoxCache = useTextBoxCache(document);
   const editorSession = useEditorSession(document);
+  const documentOpen = status === "ready";
+
+  useEditorUndoShortcut({
+    onUndo: editorSession.onUndo,
+    canUndo: editorSession.canUndo,
+    documentOpen,
+  });
 
   const onZoomIn = useCallback(() => {
     zoomInFromToolbar(scale, documentViewRef.current, setScale);
@@ -45,7 +53,9 @@ export default function App() {
         onZoomIn={onZoomIn}
         onZoomOut={onZoomOut}
         onFitWidth={onFitWidth}
-        documentOpen={status === "ready"}
+        documentOpen={documentOpen}
+        onUndo={editorSession.onUndo}
+        canUndo={editorSession.canUndo}
         tool={editorSession.tool}
         onToolChange={editorSession.setTool}
         suggestFromText={editorSession.suggestFromText}

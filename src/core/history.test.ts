@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   commit,
   editorStatesEqual,
+  finishGesture,
   HISTORY_CAP,
+  replacePresent,
   setStyle,
   undo,
   type History,
@@ -99,6 +101,64 @@ describe("commit", () => {
     }
     expect(h.present.grids).toEqual([grid("g2")]);
     expect(h.past).toHaveLength(0);
+  });
+});
+
+describe("replacePresent", () => {
+  it("updates present without growing past", () => {
+    const s0 = state([grid("a")]);
+    const s1 = state([grid("b")]);
+    const past = [state([grid("old")])];
+    const h = history(s0, past);
+    const after = replacePresent(h, s1);
+    expect(after.present).toBe(s1);
+    expect(after.past).toBe(past);
+    expect(after.past).toHaveLength(1);
+    expect(h.present).toBe(s0);
+  });
+
+  it("returns the same history when next equals present", () => {
+    const present = state([grid("a")]);
+    const h = history(present, [state([grid("x")])]);
+    expect(replacePresent(h, state([grid("a")]))).toBe(h);
+  });
+});
+
+describe("finishGesture", () => {
+  it("pushes one snapshot from baseline to current present", () => {
+    const baseline = state([grid("a")]);
+    const dragged = state([{ ...grid("a"), colBoundaries: [5, 55] }]);
+    let h = history(baseline);
+    h = replacePresent(h, dragged);
+    expect(h.past).toHaveLength(0);
+
+    h = finishGesture(h, baseline);
+    expect(h.past).toEqual([baseline]);
+    expect(h.present).toBe(dragged);
+  });
+
+  it("is a no-op when baseline equals present after an unchanged drag", () => {
+    const baseline = state([grid("a")]);
+    let h = history(baseline);
+    h = replacePresent(h, baseline);
+    expect(finishGesture(h, baseline)).toBe(h);
+    expect(h.past).toHaveLength(0);
+  });
+
+  it("respects HISTORY_CAP when finishing a gesture", () => {
+    let h = history(state([], [0]));
+    for (let i = 1; i <= HISTORY_CAP + 1; i++) {
+      h = commit(h, state([grid(`g${i}`)], [0]));
+    }
+    expect(h.past).toHaveLength(HISTORY_CAP);
+
+    const baseline = h.present;
+    const dragged = state([grid("dragged")]);
+    h = replacePresent(h, dragged);
+    h = finishGesture(h, baseline);
+    expect(h.past).toHaveLength(HISTORY_CAP);
+    expect(h.past[0].grids).toEqual([grid("g2")]);
+    expect(h.present).toBe(dragged);
   });
 });
 

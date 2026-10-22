@@ -90,6 +90,27 @@ export function commit(history: History, next: EditorState): History {
   return { past, present: next };
 }
 
+/** Updates `present` during a live gesture without recording undo steps. No-op when unchanged. */
+export function replacePresent(history: History, next: EditorState): History {
+  if (editorStatesEqual(history.present, next)) {
+    return history;
+  }
+  return { past: history.past, present: next };
+}
+
+/** Ends a pointer gesture: one undo step from `baseline` (state at gesture start) to
+ * `history.present` (updated live via `replacePresent` during the drag). No-op when
+ * the drag did not change the snapshot (`editorStatesEqual(baseline, present)`). */
+export function finishGesture(
+  history: History,
+  baseline: EditorState,
+): History {
+  if (editorStatesEqual(baseline, history.present)) {
+    return history;
+  }
+  return commit({ past: history.past, present: baseline }, history.present);
+}
+
 /** Restores the most recent snapshot. Empty `past` returns the same history. */
 export function undo(history: History): History {
   if (history.past.length === 0) {

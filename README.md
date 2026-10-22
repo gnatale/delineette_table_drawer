@@ -26,6 +26,26 @@ npm run dev
 
 `npm install` also sets up the Git hooks. The dev server serves the app at [http://localhost:5173/](http://localhost:5173/). If that port is already in use, Vite picks the next free port and prints the URL in the terminal.
 
+## End-to-end tests (Playwright)
+
+E2e tests live under `e2e/` and drive the app in Chromium. They use the same dev server URL as local development (`http://127.0.0.1:5173`).
+
+After `npm install`, download the browser once:
+
+```bash
+npx playwright install chromium
+```
+
+Run the suite:
+
+```bash
+npm run test:e2e
+```
+
+Playwright starts `npm run dev` on port 5173 for you. If a dev server is already listening on that host and port, it reuses it (useful while iterating). In CI, set `CI=1` so a fresh server is always started.
+
+Unit tests (Vitest) are separate: `npm test`.
+
 ## Build
 
 Production output goes to `dist/`:

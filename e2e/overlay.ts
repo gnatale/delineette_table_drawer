@@ -1,0 +1,155 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import type { Locator, Page } from "@playwright/test";
+
+const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+
+/** Absolute path to a file under the repo root (e.g. test fixtures). */
+export function fixturePath(relativePath: string): string {
+  return path.join(repoRoot, relativePath);
+}
+
+export function pageOverlay(page: Page, pageIndex = 0): Locator {
+  return page.locator(`[data-page-overlay="${pageIndex}"]`);
+}
+
+export type ViewBoxSize = { viewWidth: number; viewHeight: number };
+
+/** Parses `viewBox="0 0 W H"` on the page overlay SVG. */
+export async function readViewBox(overlay: Locator): Promise<ViewBoxSize> {
+  const viewBox = await overlay.getAttribute("viewBox");
+  if (!viewBox) {
+    throw new Error("overlay missing viewBox");
+  }
+  const parts = viewBox.trim().split(/\s+/).map(Number);
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) {
+    throw new Error(`invalid viewBox: ${viewBox}`);
+  }
+  return { viewWidth: parts[2]!, viewHeight: parts[3]! };
+}
+
+/**
+ * Maps a point from overlay view space (PDF viewBox units, same as segment
+ * `x1`/`y1` and fixture specs) to viewport pixels for Playwright `mouse` APIs.
+ * E2e assertions and drag targets are expressed in view points; the browser
+ * only accepts screen coordinates. `box` is the overlay SVG's `boundingBox()`,
+ * and mapping is linear because the overlay stretches its viewBox to that box.
+ */
+export function viewPointToClient(
+  box: { x: number; y: number; width: number; height: number },
+  view: ViewBoxSize,
+  point: { x: number; y: number },
+): { x: number; y: number } {
+  return {
+    x: box.x + (point.x / view.viewWidth) * box.width,
+    y: box.y + (point.y / view.viewHeight) * box.height,
+  };
+}
+
+async function clientPointOnOverlay(
+  page: Page,
+  pageIndex: number,
+  viewPoint: { x: number; y: number },
+): Promise<{ x: number; y: number }> {
+  const overlay = pageOverlay(page, pageIndex);
+  const box = await overlay.boundingBox();
+  if (!box) {
+    throw new Error(`page overlay ${pageIndex} has no layout box`);
+  }
+  const view = await readViewBox(overlay);
+  return viewPointToClient(box, view, viewPoint);
+}
+
+/** Opens a PDF via the hidden toolbar file input and waits for page 1 canvas. */
+export async function openPdfFixture(
+  page: Page,
+  relativePath: string,
+): Promise<void> {
+  await page
+    .locator(".toolbar-file-input")
+    .setInputFiles(fixturePath(relativePath));
+  await page.locator('[data-page-number="1"]').waitFor({ state: "visible" });
+  await pageOverlay(page, 0).waitFor({ state: "visible" });
+}
+
+/** Primary-button drag mapped from view-space coordinates onto the overlay. */
+export async function dragInViewSpace(
+  page: Page,
+  pageIndex: number,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  const start = await clientPointOnOverlay(page, pageIndex, from);
+  const end = await clientPointOnOverlay(page, pageIndex, to);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down({ button: "left" });
+  await page.mouse.move(end.x, end.y);
+  await page.mouse.up({ button: "left" });
+}
+
+/** Single primary click at a view-space point on the overlay. */
+export async function clickInViewSpace(
+  page: Page,
+  pageIndex: number,
+  point: { x: number; y: number },
+): Promise<void> {
+  const client = await clientPointOnOverlay(page, pageIndex, point);
+  await page.mouse.click(client.x, client.y);
+}
+
+export type SegmentLineCoords = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  removed: boolean;
+};
+
+/** All grid segment lines drawn on the overlay (view-space coordinates). */
+export async function readSegmentLines(
+  overlay: Locator,
+): Promise<SegmentLineCoords[]> {
+  return overlay.locator("line[data-removed]").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const el = node as SVGLineElement;
+      return {
+        x1: Number(el.getAttribute("x1")),
+        y1: Number(el.getAttribute("y1")),
+        x2: Number(el.getAttribute("x2")),
+        y2: Number(el.getAttribute("y2")),
+        removed: el.getAttribute("data-removed") === "true",
+      };
+    }),
+  );
+}
+
+export function activeSegmentCount(lines: SegmentLineCoords[]): number {
+  return lines.filter((line) => !line.removed).length;
+}
+
+export function verticalLineXs(lines: SegmentLineCoords[]): number[] {
+  const xs = new Set<number>();
+  for (const line of lines) {
+    if (line.removed) {
+      continue;
+    }
+    if (Math.abs(line.x1 - line.x2) < 0.01) {
+      xs.add(line.x1);
+    }
+  }
+  return [...xs].sort((a, b) => a - b);
+}
+
+export function horizontalLineYs(lines: SegmentLineCoords[]): number[] {
+  const ys = new Set<number>();
+  for (const line of lines) {
+    if (line.removed) {
+      continue;
+    }
+    if (Math.abs(line.y1 - line.y2) < 0.01) {
+      ys.add(line.y1);
+    }
+  }
+  return [...ys].sort((a, b) => a - b);
+}

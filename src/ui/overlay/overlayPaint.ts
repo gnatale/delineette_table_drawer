@@ -12,7 +12,27 @@ export type PaintedSegment = {
   x2: number;
   y2: number;
   removed: boolean;
+  /** True when this edge bounds the selected cell (active segments only). */
+  selectedCellEdge: boolean;
 };
+
+/** Whether a segment is one of the four edges of the cell at (rowSpan, columnSpan). */
+export function segmentIsOnSelectedCell(
+  ref: SegmentRef,
+  rowSpan: number,
+  columnSpan: number,
+): boolean {
+  if (ref.axis === "vertical") {
+    return (
+      ref.rowIndex === rowSpan &&
+      (ref.columnIndex === columnSpan || ref.columnIndex === columnSpan + 1)
+    );
+  }
+  return (
+    ref.columnIndex === columnSpan &&
+    (ref.rowIndex === rowSpan || ref.rowIndex === rowSpan + 1)
+  );
+}
 
 /**
  * View-space decoration for the selected grid: outer bbox plus short ticks at
@@ -24,6 +44,8 @@ export type SelectionChrome = {
   yMin: number;
   xMax: number;
   yMax: number;
+  /** Selected cell interior; omitted when span indices are out of range. */
+  cellRect: { xMin: number; yMin: number; xMax: number; yMax: number } | null;
   /** Small vertical segments on each column boundary, centered on the grid. */
   columnTicks: { x: number; y1: number; y2: number }[];
   /** Small horizontal segments on each row boundary, centered on the grid. */
@@ -46,12 +68,23 @@ function isRemoved(grid: Grid, ref: SegmentRef): boolean {
 export function paintSegments(
   grids: Grid[],
   pageIndex: number,
+  selection: GridSelection | null = null,
 ): { active: PaintedSegment[]; removed: PaintedSegment[] } {
   const active: PaintedSegment[] = [];
   const removed: PaintedSegment[] = [];
 
   for (const grid of gridsOnPage(grids, pageIndex)) {
     for (const segment of enumerateSegments(grid)) {
+      const removedSegment = isRemoved(grid, segment.ref);
+      const selectedCellEdge =
+        selection !== null &&
+        selection.gridId === grid.id &&
+        !removedSegment &&
+        segmentIsOnSelectedCell(
+          segment.ref,
+          selection.rowSpan,
+          selection.columnSpan,
+        );
       const painted: PaintedSegment = {
         key: segmentKey(grid.id, segment.ref),
         gridId: grid.id,
@@ -59,7 +92,8 @@ export function paintSegments(
         y1: segment.y1,
         x2: segment.x2,
         y2: segment.y2,
-        removed: isRemoved(grid, segment.ref),
+        removed: removedSegment,
+        selectedCellEdge,
       };
       if (painted.removed) {
         removed.push(painted);
@@ -107,7 +141,24 @@ export function selectionChromeForPage(
     x2: xMid + tick,
   }));
 
-  return { xMin, yMin, xMax, yMax, columnTicks, rowTicks };
+  const rowSpanCount = grid.rowBoundaries.length - 1;
+  const columnSpanCount = grid.colBoundaries.length - 1;
+  const { rowSpan, columnSpan } = selection;
+  const cellInRange =
+    rowSpan >= 0 &&
+    rowSpan < rowSpanCount &&
+    columnSpan >= 0 &&
+    columnSpan < columnSpanCount;
+  const cellRect = cellInRange
+    ? {
+        xMin: grid.colBoundaries[columnSpan],
+        yMin: grid.rowBoundaries[rowSpan],
+        xMax: grid.colBoundaries[columnSpan + 1],
+        yMax: grid.rowBoundaries[rowSpan + 1],
+      }
+    : null;
+
+  return { xMin, yMin, xMax, yMax, cellRect, columnTicks, rowTicks };
 }
 
 export type PointerHitHighlight =

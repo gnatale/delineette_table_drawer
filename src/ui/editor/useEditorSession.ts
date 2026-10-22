@@ -41,6 +41,7 @@ import {
   replaceGridInState,
 } from "./editorSessionState.ts";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
+import { effectiveGridSelection } from "./effectiveGridSelection.ts";
 import { spanActionEnablement } from "./spanActionEnablement.ts";
 
 export type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
@@ -88,16 +89,14 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     gestureBaselineRef.current = null;
   }, [openDocument]);
 
-  /* This is defined because a selection may refer to a grid that was removed. */
-  const effectiveSelection = useMemo(() => {
-    if (!selection) {
-      return null;
-    }
-    const exists = editorState.grids.some(
-      (grid) => grid.id === selection.gridId,
-    );
-    return exists ? selection : null;
-  }, [editorState.grids, selection]);
+  /* `selection` is session UI state (not on the undo stack). Grids can change
+   * without a new click — undo, delete, split/remove span — so stored ids or
+   * span indices may be stale; `effectiveSelection` is the clamped view for ops
+   * and overlay chrome. */
+  const effectiveSelection = useMemo(
+    () => effectiveGridSelection(editorState.grids, selection),
+    [editorState.grids, selection],
+  );
 
   const spanActions = useMemo(
     () => spanActionEnablement(editorState.grids, effectiveSelection),

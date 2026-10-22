@@ -20,7 +20,7 @@
 }
 
 .page-overlay line,
-.page-overlay rect {
+.page-overlay__selection-bbox {
   pointer-events: none;
   fill: none;
 }
@@ -31,11 +31,17 @@
   fill: rgb(0 102 204 / 12%);
 }
 
-.page-overlay__selection rect,
+.page-overlay__selection-bbox,
 .page-overlay__selection line {
   stroke: #0066cc;
   stroke-width: 1.5px;
   fill: none;
+}
+
+.page-overlay__selection-cell {
+  fill: rgb(0 102 204 / 12%);
+  stroke: none;
+  pointer-events: none;
 }
 
 .page-overlay__pointer-hit {

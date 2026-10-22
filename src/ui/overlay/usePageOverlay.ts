@@ -167,15 +167,19 @@ export function usePageOverlay({
         }
         const suggested = suggestGridFromText(boxes, rect);
         if (suggested.ok) {
-          session.tryCreateGrid(
-            {
-              id: session.newGridId(),
-              pageIndex,
-              colBoundaries: suggested.colBoundaries,
-              rowBoundaries: suggested.rowBoundaries,
-            },
-            view,
-          );
+          if (
+            session.tryCreateGrid(
+              {
+                id: session.newGridId(),
+                pageIndex,
+                colBoundaries: suggested.colBoundaries,
+                rowBoundaries: suggested.rowBoundaries,
+              },
+              view,
+            )
+          ) {
+            session.setTool("select");
+          }
           return;
         }
         if (suggested.reason === "bbox_too_small") {
@@ -187,16 +191,20 @@ export function usePageOverlay({
         /* Document changed while we were waiting for text boxes. */
         return;
       }
-      session.tryCreateUniformGrid(
-        {
-          id: session.newGridId(),
-          pageIndex,
-          rect,
-          rows: session.initialRows,
-          columns: session.initialColumns,
-        },
-        view,
-      );
+      if (
+        session.tryCreateUniformGrid(
+          {
+            id: session.newGridId(),
+            pageIndex,
+            rect,
+            rows: session.initialRows,
+            columns: session.initialColumns,
+          },
+          view,
+        )
+      ) {
+        session.setTool("select");
+      }
     },
     [
       frame.effectiveRotate,
@@ -443,8 +451,13 @@ export function usePageOverlay({
   }, []);
 
   const { active, removed } = useMemo(
-    () => paintSegments(session.editorState.grids, frame.pageIndex),
-    [frame.pageIndex, session.editorState.grids],
+    () =>
+      paintSegments(
+        session.editorState.grids,
+        frame.pageIndex,
+        session.selection,
+      ),
+    [frame.pageIndex, session.editorState.grids, session.selection],
   );
 
   const selectionChrome = useMemo(

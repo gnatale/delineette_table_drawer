@@ -48,7 +48,21 @@ export function PageOverlay({
       ))}
       {selectionChrome && (
         <g data-selection="true" className="page-overlay__selection">
+          {selectionChrome.cellRect && (
+            <rect
+              className="page-overlay__selection-cell"
+              x={selectionChrome.cellRect.xMin}
+              y={selectionChrome.cellRect.yMin}
+              width={
+                selectionChrome.cellRect.xMax - selectionChrome.cellRect.xMin
+              }
+              height={
+                selectionChrome.cellRect.yMax - selectionChrome.cellRect.yMin
+              }
+            />
+          )}
           <rect
+            className="page-overlay__selection-bbox"
             x={selectionChrome.xMin}
             y={selectionChrome.yMin}
             width={selectionChrome.xMax - selectionChrome.xMin}
@@ -91,6 +105,9 @@ export function PageOverlay({
   );
 }
 
+const SELECTED_CELL_STROKE = "#0066cc";
+const SELECTED_CELL_STROKE_WIDTH = 2;
+
 function SegmentLine({
   segment,
   stroke,
@@ -102,19 +119,26 @@ function SegmentLine({
     x2: number;
     y2: number;
     removed: boolean;
+    selectedCellEdge: boolean;
   };
   stroke: { stroke: string; strokeWidth: number };
   dashed?: boolean;
 }) {
+  const highlight = segment.selectedCellEdge && !dashed;
   return (
     <line
       x1={segment.x1}
       y1={segment.y1}
       x2={segment.x2}
       y2={segment.y2}
-      stroke={stroke.stroke}
-      strokeWidth={stroke.strokeWidth}
+      stroke={highlight ? SELECTED_CELL_STROKE : stroke.stroke}
+      strokeWidth={
+        highlight
+          ? Math.max(stroke.strokeWidth, SELECTED_CELL_STROKE_WIDTH)
+          : stroke.strokeWidth
+      }
       data-removed={segment.removed ? "true" : "false"}
+      data-selected-cell-edge={highlight ? "true" : undefined}
       strokeDasharray={dashed ? "4 3" : undefined}
       pointerEvents="none"
     />

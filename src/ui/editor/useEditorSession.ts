@@ -1,17 +1,28 @@
-import { useCallback, useMemo, useState, type ChangeEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import {
+  commit,
   createGrid,
   createUniformGrid,
   deleteGrid,
   dragBoundary,
+  finishGesture,
   moveGrid,
   removeColumnSpan,
   removeRowSpan,
+  replacePresent,
   splitColumnSpan,
   splitRowSpan,
   toggleSegment,
+  undo,
   type CreateGridInput,
   type CreateGridResult,
   type CreateUniformGridInput,
@@ -19,6 +30,7 @@ import {
   type DragBoundaryAxis,
   type EditorState,
   type Grid,
+  type History,
   type SegmentRef,
   type ToggleSegmentResult,
   type ViewSize,
@@ -36,6 +48,10 @@ export type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 const DEFAULT_INITIAL_ROWS = 3;
 const DEFAULT_INITIAL_COLUMNS = 3;
 
+function emptyHistory(present: EditorState = emptyEditorState()): History {
+  return { past: [], present };
+}
+
 function parseUniformCount(raw: string): number | null {
   const parsed = Number.parseInt(raw, 10);
   if (!Number.isFinite(parsed) || parsed < 1) {
@@ -45,7 +61,8 @@ function parseUniformCount(raw: string): number | null {
 }
 
 export function useEditorSession(document: PDFDocumentProxy | null) {
-  const [editorState, setEditorState] = useState<EditorState>(emptyEditorState);
+  const [history, setHistory] = useState<History>(() => emptyHistory());
+  const gestureBaselineRef = useRef<EditorState | null>(null);
   const [tool, setTool] = useState<EditorTool>("select");
   const [suggestFromText, setSuggestFromText] = useState(true);
   const [initialRows, setInitialRows] = useState(DEFAULT_INITIAL_ROWS);
@@ -53,15 +70,23 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
   const [selection, setSelection] = useState<GridSelection | null>(null);
   const [openDocument, setOpenDocument] = useState(document);
 
+  const editorState = history.present;
+
   if (document !== openDocument) {
     setOpenDocument(document);
-    setEditorState(
-      document
-        ? editorStateForPageCount(document.numPages)
-        : emptyEditorState(),
+    setHistory(
+      emptyHistory(
+        document
+          ? editorStateForPageCount(document.numPages)
+          : emptyEditorState(),
+      ),
     );
     setSelection(null);
   }
+
+  useEffect(() => {
+    gestureBaselineRef.current = null;
+  }, [openDocument]);
 
   /* This is defined because a selection may refer to a grid that was removed. */
   const effectiveSelection = useMemo(() => {
@@ -79,16 +104,34 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     [editorState.grids, effectiveSelection],
   );
 
-  const updateGrid = useCallback(
+  const beginGesture = useCallback(() => {
+    gestureBaselineRef.current = history.present;
+  }, [history.present]);
+
+  const endGesture = useCallback(() => {
+    const baseline = gestureBaselineRef.current;
+    if (baseline === null) {
+      return;
+    }
+    gestureBaselineRef.current = null;
+    setHistory((prev) => finishGesture(prev, baseline));
+  }, []);
+
+  /** Live drag feedback: swaps one grid in `present` via `replacePresent` so
+   * pointer moves do not grow the undo stack; `endGesture` commits the whole drag. */
+  const previewGridUpdate = useCallback(
     (gridId: string, updater: (grid: Grid) => Grid) => {
-      setEditorState((prev) => {
-        const index = prev.grids.findIndex((grid) => grid.id === gridId);
+      setHistory((prev) => {
+        const index = prev.present.grids.findIndex(
+          (grid) => grid.id === gridId,
+        );
         if (index === -1) {
           return prev;
         }
-        const current = prev.grids[index];
-        const next = updater(current);
-        return replaceGridInState(prev, gridId, next);
+        const current = prev.present.grids[index];
+        const nextGrid = updater(current);
+        const next = replaceGridInState(prev.present, gridId, nextGrid);
+        return replacePresent(prev, next);
       });
     },
     [],
@@ -99,7 +142,9 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
       if (!result.ok) {
         return;
       }
-      setEditorState((prev) => replaceGridInState(prev, gridId, result.value));
+      setHistory((prev) =>
+        commit(prev, replaceGridInState(prev.present, gridId, result.value)),
+      );
     },
     [],
   );
@@ -107,7 +152,12 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
   const newGridId = useCallback(() => crypto.randomUUID(), []);
 
   const insertGrid = useCallback((grid: Grid) => {
-    setEditorState((prev) => ({ ...prev, grids: [...prev.grids, grid] }));
+    setHistory((prev) =>
+      commit(prev, {
+        ...prev.present,
+        grids: [...prev.present.grids, grid],
+      }),
+    );
     setSelection({ gridId: grid.id, rowSpan: 0, columnSpan: 0 });
   }, []);
 
@@ -153,9 +203,9 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
       dy: number,
       view: ViewSize,
     ) => {
-      updateGrid(gridId, () => moveGrid(startGrid, dx, dy, view));
+      previewGridUpdate(gridId, () => moveGrid(startGrid, dx, dy, view));
     },
-    [updateGrid],
+    [previewGridUpdate],
   );
 
   const onDragBoundary = useCallback(
@@ -167,11 +217,11 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
       newCoordinate: number,
       view: ViewSize,
     ) => {
-      updateGrid(gridId, () =>
+      previewGridUpdate(gridId, () =>
         dragBoundary(startGrid, axis, boundaryIndex, newCoordinate, view),
       );
     },
-    [updateGrid],
+    [previewGridUpdate],
   );
 
   const onToggleSegment = useCallback(
@@ -218,8 +268,15 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
       if (!result.ok) {
         return;
       }
-      setEditorState((prev) =>
-        replaceGridInState(prev, effectiveSelection.gridId, result.value),
+      setHistory((prev) =>
+        commit(
+          prev,
+          replaceGridInState(
+            prev.present,
+            effectiveSelection.gridId,
+            result.value,
+          ),
+        ),
       );
     },
     [editorState.grids, effectiveSelection],
@@ -244,15 +301,21 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
       return;
     }
     const gridId = effectiveSelection.gridId;
-    setEditorState((prev) => {
-      const result = deleteGrid(prev, gridId);
+    setHistory((prev) => {
+      const result = deleteGrid(prev.present, gridId);
       if (!result.ok) {
         return prev;
       }
-      return result.value;
+      return commit(prev, result.value);
     });
     setSelection(null);
   }, [effectiveSelection]);
+
+  const onUndo = useCallback(() => {
+    setHistory((prev) => undo(prev));
+  }, []);
+
+  const canUndo = history.past.length > 0;
 
   const onInitialRowsChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -276,7 +339,6 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
 
   return {
     editorState,
-    setEditorState,
     tool,
     setTool,
     suggestFromText,
@@ -293,6 +355,8 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     tryCreateUniformGrid,
     applyCreateGridResult,
     applyCreateUniformGridResult,
+    beginGesture,
+    endGesture,
     onMoveGrid,
     onDragBoundary,
     onToggleSegment,
@@ -301,6 +365,8 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     onRemoveRow,
     onRemoveColumn,
     onDeleteGrid,
+    onUndo,
+    canUndo,
     deleteGridEnabled: effectiveSelection !== null,
     splitRowEnabled: spanActions.splitRowEnabled,
     splitColumnEnabled: spanActions.splitColumnEnabled,

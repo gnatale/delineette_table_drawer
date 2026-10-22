@@ -71,7 +71,9 @@ export {
 export {
   commit,
   editorStatesEqual,
+  finishGesture,
   HISTORY_CAP,
+  replacePresent,
   setStyle,
   undo,
   type History,

@@ -135,6 +135,7 @@ export function usePageOverlay({
 
   const cancelGesture = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
+      session.endGesture();
       gestureRef.current = null;
       setRubberBand(null);
       setCreatePointer(null);
@@ -143,7 +144,7 @@ export function usePageOverlay({
         el.releasePointerCapture(event.pointerId);
       }
     },
-    [],
+    [session],
   );
 
   const finishCreate = useCallback(
@@ -308,6 +309,7 @@ export function usePageOverlay({
           cancelGesture(event);
           return;
         }
+        session.beginGesture();
         gestureRef.current = {
           kind: "boundary",
           pointerId: event.pointerId,
@@ -331,6 +333,7 @@ export function usePageOverlay({
           cancelGesture(event);
           return;
         }
+        session.beginGesture();
         gestureRef.current = {
           kind: "move",
           pointerId: event.pointerId,

@@ -1,10 +1,11 @@
-import { useCallback, useImperativeHandle, useRef } from "react";
+import { useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { nearestPage, scaleToFitWidth } from "./fitWidth.ts";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import { PageFrame } from "./PageFrame.tsx";
+import { useEditorKeyboard } from "../editor/useEditorKeyboard.ts";
 import { useDocumentPan } from "./useDocumentPan.ts";
 import { useDocumentZoom } from "./useDocumentZoom.ts";
 import { usePdfPages } from "./usePdfPages.ts";
@@ -51,6 +52,26 @@ export function DocumentView({
     onScaleChange,
   );
   const pan = useDocumentPan(scrollRef);
+
+  const selectedPageIndex = useMemo(() => {
+    const sel = editorSession.selection;
+    if (!sel) {
+      return null;
+    }
+    const grid = editorSession.editorState.grids.find(
+      (entry) => entry.id === sel.gridId,
+    );
+    return grid?.pageIndex ?? null;
+  }, [editorSession.editorState.grids, editorSession.selection]);
+
+  useEditorKeyboard({
+    tool: editorSession.tool,
+    selection: editorSession.selection,
+    selectedPageIndex,
+    pageRotationOffsets: editorSession.editorState.pageRotationOffsets,
+    pages,
+    onNudgeGrid: editorSession.onNudgeGrid,
+  });
 
   const fitWidth = useCallback(() => {
     const scrollEl = scrollRef.current;

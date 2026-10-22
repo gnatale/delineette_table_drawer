@@ -207,6 +207,25 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     [previewGridUpdate],
   );
 
+  /** Discrete move (keyboard nudge): one `commit` per call, not a drag gesture. */
+  const onNudgeGrid = useCallback(
+    (dx: number, dy: number, view: ViewSize) => {
+      if (!effectiveSelection) {
+        return;
+      }
+      const gridId = effectiveSelection.gridId;
+      const grid = editorState.grids.find((entry) => entry.id === gridId);
+      if (!grid) {
+        return;
+      }
+      const nextGrid = moveGrid(grid, dx, dy, view);
+      setHistory((prev) =>
+        commit(prev, replaceGridInState(prev.present, gridId, nextGrid)),
+      );
+    },
+    [editorState.grids, effectiveSelection],
+  );
+
   const onDragBoundary = useCallback(
     (
       gridId: string,
@@ -357,6 +376,7 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     beginGesture,
     endGesture,
     onMoveGrid,
+    onNudgeGrid,
     onDragBoundary,
     onToggleSegment,
     onSplitRow,

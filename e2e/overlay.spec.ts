@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 import { MIN_BOUNDARY_GAP_PT } from "../src/core/types.ts";
 import {
@@ -282,6 +282,130 @@ test("primary-button create drag does not scroll; middle-button drag on the page
   expect(
     afterPan.top !== beforeCreate.top || afterPan.left !== beforeCreate.left,
   ).toBe(true);
+});
+
+async function createUniformGrid2x2(page: Page) {
+  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
+  await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
+  await page.getByRole("spinbutton", { name: "Columns" }).fill("2");
+  await page.getByRole("button", { name: "Create grid" }).click();
+  await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
+}
+
+test("Undo is disabled before any edit and after open", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
+test("one interior drag then Undo restores segment positions", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid2x2(page);
+
+  const before = await readSegmentLines(pageOverlay(page, 0));
+
+  await page.getByRole("button", { name: "Select" }).click();
+  const delta = { x: 30, y: 12 };
+  await dragInViewSpace(
+    page,
+    0,
+    { x: 150, y: 250 },
+    { x: 150 + delta.x, y: 250 + delta.y },
+  );
+
+  await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  const afterUndo = await readSegmentLines(pageOverlay(page, 0));
+  expect(afterUndo.length).toBe(before.length);
+  for (let i = 0; i < before.length; i += 1) {
+    const a = afterUndo[i]!;
+    const b = before[i]!;
+    expect(a.x1).toBeCloseTo(b.x1, 1);
+    expect(a.x2).toBeCloseTo(b.x2, 1);
+    expect(a.y1).toBeCloseTo(b.y1, 1);
+    expect(a.y2).toBeCloseTo(b.y2, 1);
+  }
+});
+
+test("delete grid then Undo restores segments", async ({ page }) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid2x2(page);
+
+  const before = await readSegmentLines(pageOverlay(page, 0));
+  expect(activeSegmentCount(before)).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Delete grid" }).click();
+  await expect
+    .poll(async () =>
+      activeSegmentCount(await readSegmentLines(pageOverlay(page, 0))),
+    )
+    .toBe(0);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  const restored = await readSegmentLines(pageOverlay(page, 0));
+  expect(activeSegmentCount(restored)).toBe(activeSegmentCount(before));
+});
+
+test("Ctrl/Cmd+Z matches the Undo button", async ({ page }) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid2x2(page);
+
+  const overlay = pageOverlay(page, 0);
+  const before = await readSegmentLines(overlay);
+
+  await page.getByRole("button", { name: "Select" }).click();
+  await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 200, y: 280 });
+
+  await page.keyboard.press("ControlOrMeta+KeyZ");
+  const afterShortcut = await readSegmentLines(overlay);
+
+  expect(afterShortcut.length).toBe(before.length);
+  for (let i = 0; i < before.length; i += 1) {
+    const a = afterShortcut[i]!;
+    const b = before[i]!;
+    expect(a.x1).toBeCloseTo(b.x1, 1);
+    expect(a.x2).toBeCloseTo(b.x2, 1);
+    expect(a.y1).toBeCloseTo(b.y1, 1);
+    expect(a.y2).toBeCloseTo(b.y2, 1);
+  }
+});
+
+test("arrow nudge moves the grid and Undo restores it", async ({ page }) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid2x2(page);
+
+  await page.getByRole("button", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 150, y: 250 });
+
+  const before = await readSegmentLines(pageOverlay(page, 0));
+  const nudge = { x: 1, y: 0 };
+
+  await page.locator(".document-scroll").click();
+  await page.keyboard.press("ArrowRight");
+
+  const afterNudge = await readSegmentLines(pageOverlay(page, 0));
+  for (let i = 0; i < before.length; i += 1) {
+    const a = afterNudge[i]!;
+    const b = before[i]!;
+    expect(a.x1).toBeCloseTo(b.x1 + nudge.x, 0);
+    expect(a.x2).toBeCloseTo(b.x2 + nudge.x, 0);
+    expect(a.y1).toBeCloseTo(b.y1 + nudge.y, 0);
+    expect(a.y2).toBeCloseTo(b.y2 + nudge.y, 0);
+  }
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  const afterUndo = await readSegmentLines(pageOverlay(page, 0));
+  for (let i = 0; i < before.length; i += 1) {
+    const a = afterUndo[i]!;
+    const b = before[i]!;
+    expect(a.x1).toBeCloseTo(b.x1, 1);
+    expect(a.x2).toBeCloseTo(b.x2, 1);
+    expect(a.y1).toBeCloseTo(b.y1, 1);
+    expect(a.y2).toBeCloseTo(b.y2, 1);
+  }
 });
 
 test("rotate-90 fixture uses a 792×612 view box and keeps segments inside it", async ({

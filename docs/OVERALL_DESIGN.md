@@ -562,8 +562,8 @@ Each item below should become a **separate detailed plan** that can land indepen
 | 3b  | Text-assisted grid suggestion | `pdf` text adapter + `core.suggestGridFromText` (§6.2), unit/integration tests                                                         |
 | 4   | SVG overlay                   | Create (bbox + suggestion hook), move, drag boundaries, add/remove rows/cols, segment toggle                                           |
 | 5   | Selection and undo            | Selection model, history stack, keyboard nudge (optional)                                                                              |
-| 6   | Project zip                   | Save/load §8 format, hash check, missing-page warnings                                                                                 |
-| 7   | Content-stream export         | pdf-lib adapter, set `/Rotate` on export, download, visual regression on fixtures                                                      |
+| 6   | Content-stream export         | pdf-lib adapter, set `/Rotate` on export, download, visual regression on fixtures                                                      |
+| 7   | Project zip                   | Save/load §8 format, hash check, missing-page warnings                                                                                 |
 | 8   | Scale and polish              | Page virtualization, render cancellation, page multi-select rotation                                                                   |
 
 **Order constraint:** Plans **2** and **3** before **4**. Plan **3b** before or with **4** (create-grid UX depends on it).

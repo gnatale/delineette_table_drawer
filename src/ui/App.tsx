@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 
+import { DEFAULT_GRID_STYLE } from "../core/index.ts";
 import {
   DocumentView,
   type DocumentViewHandle,
@@ -8,8 +9,9 @@ import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
 import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
-import { usePdfDocument } from "./usePdfDocument.ts";
+import { useOpenedSession } from "./useOpenedSession.ts";
 import { usePdfExport } from "./usePdfExport.ts";
+import { useProjectSave } from "./useProjectSave.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
 import "./App.css";
 
@@ -21,16 +23,37 @@ export default function App() {
     setScale(1);
   }, []);
 
-  const { status, errorMessage, document, onOpenFile, getSourceBytes } =
-    usePdfDocument(onOpened);
+  const {
+    status,
+    errorMessage,
+    projectLoadError,
+    sessionWarnings,
+    document,
+    session,
+    onOpenFile,
+    onLoadProject,
+    getSourceBytes,
+  } = useOpenedSession(onOpened);
 
   const textBoxCache = useTextBoxCache(document);
-  const editorSession = useEditorSession(document);
+  const editorSession = useEditorSession(
+    session?.id ?? null,
+    session?.editorState ?? {
+      grids: [],
+      pageRotationOffsets: [],
+      style: DEFAULT_GRID_STYLE,
+    },
+  );
   const documentOpen = status === "ready";
   const pdfExport = usePdfExport(
     document,
     getSourceBytes,
     editorSession.editorState,
+  );
+  const projectSave = useProjectSave(
+    getSourceBytes,
+    editorSession.editorState,
+    documentOpen,
   );
 
   useEditorUndoShortcut({
@@ -58,9 +81,35 @@ export default function App() {
           {pdfExport.exportError}
         </p>
       ) : null}
+      {projectSave.saveError ? (
+        <p className="app-export-error" role="alert">
+          {projectSave.saveError}
+        </p>
+      ) : null}
+      {projectLoadError ? (
+        <p className="app-export-error" role="alert">
+          {projectLoadError}
+        </p>
+      ) : null}
+      {sessionWarnings.length > 0 ? (
+        <div className="app-session-warnings" role="status">
+          {sessionWarnings.map((message) => (
+            <p key={message} className="app-session-warning">
+              {message}
+            </p>
+          ))}
+        </div>
+      ) : null}
       <Toolbar
         scale={scale}
         onOpenFile={onOpenFile}
+        onLoadProject={(file) => {
+          void onLoadProject(file);
+        }}
+        onSaveProject={() => {
+          void projectSave.onSaveProject();
+        }}
+        isSavingProject={projectSave.isSaving}
         onExportPdf={() => {
           void pdfExport.onExportPdf();
         }}

@@ -6,8 +6,6 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
-
 import {
   commit,
   createGrid,
@@ -35,11 +33,7 @@ import {
   type ToggleSegmentResult,
   type ViewSize,
 } from "../../core/index.ts";
-import {
-  editorStateForPageCount,
-  emptyEditorState,
-  replaceGridInState,
-} from "./editorSessionState.ts";
+import { emptyEditorState, replaceGridInState } from "./editorSessionState.ts";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 import { effectiveGridSelection } from "./effectiveGridSelection.ts";
 import { spanActionEnablement } from "./spanActionEnablement.ts";
@@ -61,33 +55,36 @@ function parseUniformCount(raw: string): number | null {
   return parsed;
 }
 
-export function useEditorSession(document: PDFDocumentProxy | null) {
-  const [history, setHistory] = useState<History>(() => emptyHistory());
+export function useEditorSession(
+  sessionId: number | null,
+  initialState: EditorState,
+) {
+  const [history, setHistory] = useState<History>(() =>
+    emptyHistory(initialState),
+  );
   const gestureBaselineRef = useRef<EditorState | null>(null);
   const [tool, setTool] = useState<EditorTool>("select");
   const [suggestFromText, setSuggestFromText] = useState(true);
   const [initialRows, setInitialRows] = useState(DEFAULT_INITIAL_ROWS);
   const [initialColumns, setInitialColumns] = useState(DEFAULT_INITIAL_COLUMNS);
   const [selection, setSelection] = useState<GridSelection | null>(null);
-  const [openDocument, setOpenDocument] = useState(document);
+  const [boundSessionId, setBoundSessionId] = useState<number | null>(
+    sessionId,
+  );
 
   const editorState = history.present;
 
-  if (document !== openDocument) {
-    setOpenDocument(document);
+  if (sessionId !== boundSessionId) {
+    setBoundSessionId(sessionId);
     setHistory(
-      emptyHistory(
-        document
-          ? editorStateForPageCount(document.numPages)
-          : emptyEditorState(),
-      ),
+      emptyHistory(sessionId === null ? emptyEditorState() : initialState),
     );
     setSelection(null);
   }
 
   useEffect(() => {
     gestureBaselineRef.current = null;
-  }, [openDocument]);
+  }, [boundSessionId]);
 
   /* `selection` is session UI state (not on the undo stack). Grids can change
    * without a new click — undo, delete, split/remove span — so stored ids or
@@ -103,6 +100,7 @@ export function useEditorSession(document: PDFDocumentProxy | null) {
     [editorState.grids, effectiveSelection],
   );
 
+  /** Start of a drag that should be one undo step; see `finishGesture` in `core/history.ts`. */
   const beginGesture = useCallback(() => {
     gestureBaselineRef.current = history.present;
   }, [history.present]);

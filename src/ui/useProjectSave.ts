@@ -1,0 +1,59 @@
+import { useCallback, useState } from "react";
+
+import type { EditorState } from "../core/index.ts";
+import { buildProjectZip, ProjectFileError } from "../project/index.ts";
+
+function downloadBytes(
+  bytes: Uint8Array,
+  fileName: string,
+  mime: string,
+): void {
+  const blob = new Blob([bytes.slice()], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Builds a project zip from source bytes and editor state, then downloads it. */
+export function useProjectSave(
+  getSourceBytes: () => Uint8Array | null,
+  editorState: EditorState,
+  documentOpen: boolean,
+) {
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const onSaveProject = useCallback(async () => {
+    if (!documentOpen) {
+      return;
+    }
+    const sourcePdfBytes = getSourceBytes();
+    if (!sourcePdfBytes) {
+      setSaveError("No PDF is loaded.");
+      return;
+    }
+
+    setSaveError(null);
+    setIsSaving(true);
+    try {
+      const zipBytes = await buildProjectZip(sourcePdfBytes, editorState);
+      downloadBytes(zipBytes, "project.zip", "application/zip");
+    } catch (error: unknown) {
+      if (error instanceof ProjectFileError) {
+        setSaveError(error.message);
+      } else {
+        setSaveError("Could not save this project.");
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  }, [documentOpen, editorState, getSourceBytes]);
+
+  return { onSaveProject, saveError, isSaving };
+}

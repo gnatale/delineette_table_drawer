@@ -1,6 +1,18 @@
 import { segmentRefsEqual } from "./validations.ts";
 import type { EditorState, Grid, GridStyle } from "./types.ts";
 
+/**
+ * Undo history for the grid editor ({@link History}).
+ *
+ * **Gesture** (undo terminology): a continuous edit—typically a pointer drag—that
+ * may update {@link History.present} many times while it is in progress but must
+ * record **one** undo step when it completes. Call {@link replacePresent} for
+ * each live update and {@link finishGesture} once at the end (baseline → final
+ * present). Move grid and drag boundary use this in the UI; discrete actions
+ * (toggle segment, split/remove span, keyboard nudge, create grid on release)
+ * call {@link commit} once instead. See §6.10 in `docs/OVERALL_DESIGN.md`.
+ */
+
 /** Undo stack depth; older snapshots are dropped on commit. */
 export const HISTORY_CAP = 100;
 

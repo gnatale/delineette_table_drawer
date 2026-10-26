@@ -23,6 +23,7 @@ export {
 } from "./pointer.ts";
 export {
   effectiveRotate,
+  isQuarterTurn,
   normalizeQuarterTurn,
   viewExtents,
   type QuarterTurn,

@@ -7,6 +7,9 @@ import "./Toolbar.css";
 type ToolbarProps = {
   scale: number;
   onOpenFile: (file: File) => void;
+  onLoadProject: (file: File) => void;
+  onSaveProject: () => void;
+  isSavingProject: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFitWidth: () => void;
@@ -38,6 +41,9 @@ type ToolbarProps = {
 export function Toolbar({
   scale,
   onOpenFile,
+  onLoadProject,
+  onSaveProject,
+  isSavingProject,
   onZoomIn,
   onZoomOut,
   onFitWidth,
@@ -66,9 +72,14 @@ export function Toolbar({
   isExporting,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const projectInputRef = useRef<HTMLInputElement>(null);
 
   const onPickFile = () => {
     fileInputRef.current?.click();
+  };
+
+  const onPickProject = () => {
+    projectInputRef.current?.click();
   };
 
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -76,6 +87,14 @@ export function Toolbar({
     event.target.value = "";
     if (file) {
       onOpenFile(file);
+    }
+  };
+
+  const onProjectFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) {
+      onLoadProject(file);
     }
   };
 
@@ -87,6 +106,23 @@ export function Toolbar({
       <div className="toolbar-actions">
         <button type="button" className="toolbar-button" onClick={onPickFile}>
           Open PDF
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Load project"
+          onClick={onPickProject}
+        >
+          Load project
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          aria-label="Save project"
+          disabled={editorDisabled || isSavingProject}
+          onClick={onSaveProject}
+        >
+          Save project
         </button>
         <button
           type="button"
@@ -103,6 +139,14 @@ export function Toolbar({
           accept="application/pdf,.pdf"
           className="toolbar-file-input"
           onChange={onFileChange}
+        />
+        <input
+          ref={projectInputRef}
+          type="file"
+          accept=".zip,application/zip"
+          className="toolbar-file-input"
+          aria-label="Project zip file"
+          onChange={onProjectFileChange}
         />
         <span className="toolbar-separator" aria-hidden="true" />
         <button

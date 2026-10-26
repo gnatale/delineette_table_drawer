@@ -67,7 +67,7 @@ export async function openPdfFixture(
   relativePath: string,
 ): Promise<void> {
   await page
-    .locator(".toolbar-file-input")
+    .locator('.toolbar-file-input[accept*=".pdf"]')
     .setInputFiles(fixturePath(relativePath));
   await page.locator('[data-page-number="1"]').waitFor({ state: "visible" });
   await pageOverlay(page, 0).waitFor({ state: "visible" });

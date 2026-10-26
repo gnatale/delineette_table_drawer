@@ -11,3 +11,18 @@
   color: #8b1a1a;
   font-size: 0.875rem;
 }
+
+.app-session-warnings {
+  padding: 0.5rem 1rem;
+  background: #fff8e6;
+  color: #5c4a00;
+  font-size: 0.875rem;
+}
+
+.app-session-warning {
+  margin: 0;
+}
+
+.app-session-warning + .app-session-warning {
+  margin-top: 0.25rem;
+}

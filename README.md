@@ -71,11 +71,6 @@ Or set `base: '/my-app/'` in `vite.config.ts`. Asset URLs (including PDF.js font
 
 V1 tasks:
 
-- Add core table grid operations
-- Add Text-assisted grid suggestion
-- Add UI grid creation, editing, undo
-- Add export entire project so that grid editing can be resumed
-- Add export of PDF including new table grids
 - Add page rotation and virtualization for long documents
 
 V2 tasks (preliminary plan):

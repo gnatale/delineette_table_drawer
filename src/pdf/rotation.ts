@@ -1,5 +1,10 @@
 export type QuarterTurn = 0 | 90 | 180 | 270;
 
+/** Type guard for rotation values stored as user offsets (0, 90, 180, or 270). */
+export function isQuarterTurn(value: number): value is QuarterTurn {
+  return value === 0 || value === 90 || value === 180 || value === 270;
+}
+
 export function normalizeQuarterTurn(degrees: number): QuarterTurn {
   /**
    * Normalize the rotation to a multiple of 90°.

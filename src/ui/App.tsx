@@ -1,14 +1,19 @@
 import { useCallback, useRef, useState } from "react";
 
-import { DEFAULT_GRID_STYLE } from "../core/index.ts";
+import { DEFAULT_GRID_STYLE, type RotatePagesAction } from "../core/index.ts";
+import { pageGeometryFromProxy } from "../pdf/pageGeometry.ts";
 import {
   DocumentView,
   type DocumentViewHandle,
 } from "./document/DocumentView.tsx";
+import { usePdfPages } from "./document/usePdfPages.ts";
 import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
 import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
+import { selectedPageIndices } from "./pageSelection/pageSelectionState.ts";
+import { usePageSelection } from "./pageSelection/usePageSelection.ts";
+import { PageSidebar } from "./sidebar/PageSidebar.tsx";
 import { useOpenedSession } from "./useOpenedSession.ts";
 import { usePdfExport } from "./usePdfExport.ts";
 import { useProjectSave } from "./useProjectSave.ts";
@@ -35,6 +40,8 @@ export default function App() {
     getSourceBytes,
   } = useOpenedSession(onOpened);
 
+  const pageCount = document?.numPages ?? 0;
+  const pages = usePdfPages(document);
   const textBoxCache = useTextBoxCache(document);
   const editorSession = useEditorSession(
     session?.id ?? null,
@@ -44,7 +51,14 @@ export default function App() {
       style: DEFAULT_GRID_STYLE,
     },
   );
+  const pageSelection = usePageSelection(session?.id ?? null, pageCount);
+
   const documentOpen = status === "ready";
+  const pagesReady =
+    documentOpen && pages.length === pageCount && pageCount > 0;
+  const rotationEnabled =
+    pagesReady && pageSelection.selection.selected.size > 0;
+
   const pdfExport = usePdfExport(
     document,
     getSourceBytes,
@@ -73,6 +87,49 @@ export default function App() {
   const onFitWidth = useCallback(() => {
     documentViewRef.current?.fitWidth();
   }, []);
+
+  const runRotation = useCallback(
+    (action: RotatePagesAction) => {
+      if (!pagesReady) {
+        return;
+      }
+      const indices = selectedPageIndices(pageSelection.selection);
+      const inputs = indices.flatMap((pageIndex) => {
+        const page = pages[pageIndex];
+        if (!page) {
+          return [];
+        }
+        return [
+          {
+            pageIndex,
+            pdfRotate: pageGeometryFromProxy(page).pdfRotate,
+          },
+        ];
+      });
+      editorSession.onRotatePages(inputs, action);
+    },
+    [editorSession, pageSelection.selection, pages, pagesReady],
+  );
+
+  const onSidebarPageClick = useCallback(
+    (
+      pageIndex: number,
+      modifiers: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean },
+    ) => {
+      pageSelection.onPageClick(pageIndex, modifiers);
+      if (!modifiers.shiftKey && !modifiers.metaKey && !modifiers.ctrlKey) {
+        documentViewRef.current?.scrollToPage(pageIndex);
+      }
+    },
+    [pageSelection],
+  );
+
+  const onPageBackgroundSelect = useCallback(
+    (pageIndex: number) => {
+      pageSelection.selectSinglePage(pageIndex);
+    },
+    [pageSelection],
+  );
 
   return (
     <div className="app">
@@ -138,17 +195,33 @@ export default function App() {
         splitColumnEnabled={editorSession.splitColumnEnabled}
         removeRowEnabled={editorSession.removeRowEnabled}
         removeColumnEnabled={editorSession.removeColumnEnabled}
+        rotationEnabled={rotationEnabled}
+        onRotateCw={() => runRotation("cw")}
+        onRotateCcw={() => runRotation("ccw")}
+        onResetRotation={() => runRotation("reset")}
       />
-      <DocumentView
-        ref={documentViewRef}
-        document={document}
-        scale={scale}
-        onScaleChange={setScale}
-        status={status}
-        errorMessage={errorMessage}
-        editorSession={editorSession}
-        textBoxCache={textBoxCache}
-      />
+      <div className="app-main">
+        {pagesReady ? (
+          <PageSidebar
+            pageCount={pageCount}
+            pageRotationOffsets={editorSession.editorState.pageRotationOffsets}
+            selected={pageSelection.selection.selected}
+            onPageClick={onSidebarPageClick}
+          />
+        ) : null}
+        <DocumentView
+          ref={documentViewRef}
+          document={document}
+          pages={pages}
+          scale={scale}
+          onScaleChange={setScale}
+          status={status}
+          errorMessage={errorMessage}
+          editorSession={editorSession}
+          textBoxCache={textBoxCache}
+          onPageBackgroundSelect={onPageBackgroundSelect}
+        />
+      </div>
     </div>
   );
 }

@@ -36,6 +36,10 @@ type ToolbarProps = {
   canUndo: boolean;
   onExportPdf: () => void;
   isExporting: boolean;
+  rotationEnabled: boolean;
+  onRotateCw: () => void;
+  onRotateCcw: () => void;
+  onResetRotation: () => void;
 };
 
 export function Toolbar({
@@ -70,6 +74,10 @@ export function Toolbar({
   canUndo,
   onExportPdf,
   isExporting,
+  rotationEnabled,
+  onRotateCw,
+  onRotateCcw,
+  onResetRotation,
 }: ToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const projectInputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +166,40 @@ export function Toolbar({
         >
           Undo
         </button>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <div
+          className="toolbar-tool-group"
+          role="group"
+          aria-label="Page rotation"
+        >
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Rotate 90 degrees clockwise"
+            disabled={!rotationEnabled}
+            onClick={onRotateCw}
+          >
+            Rotate CW
+          </button>
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Rotate 90 degrees counter-clockwise"
+            disabled={!rotationEnabled}
+            onClick={onRotateCcw}
+          >
+            Rotate CCW
+          </button>
+          <button
+            type="button"
+            className="toolbar-button"
+            aria-label="Reset rotation"
+            disabled={!rotationEnabled}
+            onClick={onResetRotation}
+          >
+            Reset rotation
+          </button>
+        </div>
         <span className="toolbar-separator" aria-hidden="true" />
         <div
           className="toolbar-tool-group"

@@ -4,6 +4,12 @@
   height: 100%;
 }
 
+.app-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .app-export-error {
   margin: 0;
   padding: 0.5rem 1rem;

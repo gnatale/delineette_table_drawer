@@ -69,10 +69,6 @@ Or set `base: '/my-app/'` in `vite.config.ts`. Asset URLs (including PDF.js font
 
 ## TODO
 
-V1 tasks:
-
-- Add page rotation and virtualization for long documents
-
 V2 tasks (preliminary plan):
 
 - Detection of similar tables (improves grid suggestion for multi-page tables)

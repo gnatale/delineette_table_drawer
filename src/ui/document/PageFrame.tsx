@@ -13,10 +13,12 @@ type PageFrameProps = {
   page: PDFPageProxy;
   scale: number;
   rotationOffset: QuarterTurn;
+  layoutTop: number;
   document: PDFDocumentProxy | null;
   session: EditorSession;
   textBoxCache: TextBoxCache;
   spaceHeldRef: RefObject<boolean>;
+  onPageBackgroundSelect?: (pageIndex: number) => void;
 };
 
 /** One PDF page with aligned canvas and grid overlay. */
@@ -24,10 +26,12 @@ export function PageFrame({
   page,
   scale,
   rotationOffset,
+  layoutTop,
   document,
   session,
   textBoxCache,
   spaceHeldRef,
+  onPageBackgroundSelect,
 }: PageFrameProps) {
   const frame = usePageFrame(page, scale, rotationOffset);
   const overlay = usePageOverlay({
@@ -38,10 +42,23 @@ export function PageFrame({
     session,
     textBoxCache,
     spaceHeldRef,
+    onPageBackgroundSelect,
   });
 
   return (
-    <div className="page-wrapper" data-page-wrapper={page.pageNumber}>
+    <div
+      className="page-wrapper"
+      data-page-wrapper={page.pageNumber}
+      style={{ top: layoutTop }}
+    >
+      {rotationOffset !== 0 ? (
+        <span
+          className="page-wrapper__rotation-badge"
+          title={`Rotation correction ${rotationOffset}°`}
+        >
+          {rotationOffset}°
+        </span>
+      ) : null}
       <PageCanvas page={page} scale={scale} rotation={frame.effectiveRotate} />
       <PageOverlay {...overlay} />
     </div>

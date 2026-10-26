@@ -17,11 +17,14 @@ import {
   removeColumnSpan,
   removeRowSpan,
   replacePresent,
+  rotatePages,
   splitColumnSpan,
   splitRowSpan,
   toggleSegment,
   undo,
   type CreateGridInput,
+  type RotatePageInput,
+  type RotatePagesAction,
   type CreateGridResult,
   type CreateUniformGridInput,
   type CreateUniformGridResult,
@@ -331,6 +334,27 @@ export function useEditorSession(
     setHistory((prev) => undo(prev));
   }, []);
 
+  /**
+   * Applies a toolbar rotation (CW / CCW / reset) to the given pages and records
+   * one undo step for the whole batch. Delegates to {@link rotatePages}: each
+   * listed page gets a new `rotationOffset` only when its effective display
+   * rotation would change; when it would change, every grid on that page is
+   * removed (boundaries are not transformed—user redraws in the new view).
+   * Pages omitted from `pages` and pages where the action is a no-op are
+   * unchanged. {@link commit} skips history when nothing changed.
+   */
+  const onRotatePages = useCallback(
+    (pages: RotatePageInput[], action: RotatePagesAction) => {
+      if (pages.length === 0) {
+        return;
+      }
+      setHistory((prev) =>
+        commit(prev, rotatePages(prev.present, pages, action)),
+      );
+    },
+    [],
+  );
+
   const canUndo = history.past.length > 0;
 
   const onInitialRowsChange = useCallback(
@@ -383,6 +407,7 @@ export function useEditorSession(
     onRemoveColumn,
     onDeleteGrid,
     onUndo,
+    onRotatePages,
     canUndo,
     deleteGridEnabled: effectiveSelection !== null,
     splitRowEnabled: spanActions.splitRowEnabled,

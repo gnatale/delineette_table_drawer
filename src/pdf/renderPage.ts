@@ -1,5 +1,7 @@
 import { OutputScale, type PDFPageProxy, type RenderTask } from "pdfjs-dist";
 
+import { floorViewportCssSize } from "./viewportCssSize.ts";
+
 export type PageRenderHandle = {
   task: RenderTask;
   /** Resolves when rendering completes; rejects if cancelled or on error. */
@@ -27,10 +29,7 @@ export function renderPageToCanvas({
 }: RenderPageOptions): PageRenderHandle {
   const viewport = page.getViewport({ scale, rotation });
   const outputScale = new OutputScale();
-
-  /* Flooring here because canvas width/height must be an integer. */
-  const cssWidth = Math.floor(viewport.width);
-  const cssHeight = Math.floor(viewport.height);
+  const { width: cssWidth, height: cssHeight } = floorViewportCssSize(viewport);
 
   canvas.width = Math.floor(cssWidth * outputScale.sx);
   canvas.height = Math.floor(cssHeight * outputScale.sy);

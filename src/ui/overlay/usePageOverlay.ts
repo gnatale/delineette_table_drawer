@@ -43,6 +43,12 @@ type UsePageOverlayArgs = {
   session: EditorSession;
   textBoxCache: TextBoxCache;
   spaceHeldRef: RefObject<boolean>;
+  /**
+   * Select tool only: fired on primary click when the pointer is on the page
+   * overlay but {@link hitTestSelect} finds no grid (margins, gaps between
+   * grids, or a page with no grids).
+   */
+  onPageBackgroundSelect?: (pageIndex: number) => void;
 };
 
 type GestureState =
@@ -112,13 +118,36 @@ export function usePageOverlay({
   session,
   textBoxCache,
   spaceHeldRef,
+  onPageBackgroundSelect,
 }: UsePageOverlayArgs) {
   const gestureRef = useRef<GestureState | null>(null);
   const documentRef = useRef(document);
+  const sessionRef = useRef(session);
 
   useEffect(() => {
     documentRef.current = document;
   }, [document]);
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  /* Move/boundary drags normally finish on pointer-up (`cancelGesture` →
+   * `endGesture`). If this overlay unmounts mid-drag—common when virtualization
+   * drops the page from the scroll window—the SVG is gone so pointer-up never
+   * runs. Unmount cleanup commits the drag as one undo step instead of leaving
+   * `present` stuck in a preview state. Empty deps: do not tie this to
+   * `session` object identity (new object every render would clear the gesture
+   * on pointer-down). Create-grid rubber bands are not committed here. */
+  useEffect(() => {
+    return () => {
+      const gesture = gestureRef.current;
+      if (gesture?.kind === "move" || gesture?.kind === "boundary") {
+        sessionRef.current.endGesture();
+      }
+      gestureRef.current = null;
+    };
+  }, []);
 
   const [pointerHit, setPointerHit] = useState<SelectHit | SegmentHit | null>(
     null,
@@ -252,7 +281,8 @@ export function usePageOverlay({
    *    when a segment is hit; does not capture (click only).
    * 4. Create tool — starts a create gesture and zero-size rubber band; move/up
    *    finish the grid (suggest or uniform).
-   * 5. Select tool, no hit — clears selection and releases capture.
+   * 5. Select tool, no hit — page background click: clears grid selection,
+   *    `onPageBackgroundSelect`, releases capture.
    * 6. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
    * 7. Select tool, interior hit — sets span selection and starts move-grid gesture.
    */
@@ -307,6 +337,7 @@ export function usePageOverlay({
       const hit = hitTestSelect(point, grids, frame.pageIndex, tolerance);
       if (!hit) {
         session.setSelection(null);
+        onPageBackgroundSelect?.(frame.pageIndex);
         cancelGesture(event);
         return;
       }
@@ -355,7 +386,15 @@ export function usePageOverlay({
 
       cancelGesture(event);
     },
-    [cancelGesture, frame, scale, session, spaceHeldRef, tolerance],
+    [
+      cancelGesture,
+      frame,
+      onPageBackgroundSelect,
+      scale,
+      session,
+      spaceHeldRef,
+      tolerance,
+    ],
   );
 
   const onPointerMove = useCallback(

@@ -8,6 +8,11 @@ export {
   type PageRenderHandle,
   type RenderPageOptions,
 } from "./renderPage.ts";
+export {
+  floorViewportCssSize,
+  pageViewportCssSize,
+  type ViewportCssSize,
+} from "./viewportCssSize.ts";
 export { ensurePdfWorker } from "./setupWorker.ts";
 export {
   documentMetadataFromPages,

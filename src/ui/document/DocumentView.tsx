@@ -1,17 +1,24 @@
-import { useCallback, useImperativeHandle, useMemo, useRef } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import {
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
+import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
-import { nearestPage, scaleToFitWidth } from "./fitWidth.ts";
+import { nearestPageFromLayout, scaleToFitWidth } from "./fitWidth.ts";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import { PageFrame } from "./PageFrame.tsx";
 import { useEditorKeyboard } from "../editor/useEditorKeyboard.ts";
 import { useDocumentPan } from "./useDocumentPan.ts";
 import { useDocumentZoom } from "./useDocumentZoom.ts";
-import { usePdfPages } from "./usePdfPages.ts";
+import { PAGE_STACK_PADDING_PX } from "./pageStackConstants.ts";
+import { scrollTopForPage } from "./pageStackLayout.ts";
+import { usePageStackWindow } from "./usePageStackWindow.ts";
+import type { QuarterTurn } from "../../pdf/rotation.ts";
 import "./DocumentView.css";
-
-const PAGE_STACK_PADDING_PX = 16;
 
 export type DocumentViewHandle = {
   /** Record the viewport center as the point that stays fixed on the next zoom. */
@@ -19,33 +26,50 @@ export type DocumentViewHandle = {
   /** Record a screen point (usually the cursor) as the point that stays fixed on the next zoom. */
   prepareZoomAnchorPoint: (clientX: number, clientY: number) => void;
   fitWidth: () => void;
+  scrollToPage: (pageIndex: number) => void;
 };
 
 type DocumentViewProps = {
   document: PDFDocumentProxy | null;
+  pages: PDFPageProxy[];
   scale: number;
   onScaleChange: (scale: number) => void;
   status: "empty" | "loading" | "ready" | "error";
   errorMessage: string | null;
   editorSession: EditorSession;
   textBoxCache: TextBoxCache;
+  /** Select-tool click on the page where no grid is hit; forwarded to the overlay. */
+  onPageBackgroundSelect?: (pageIndex: number) => void;
   ref?: React.Ref<DocumentViewHandle>;
 };
 
 export function DocumentView({
   document,
+  pages,
   scale,
   onScaleChange,
   status,
   errorMessage,
   editorSession,
   textBoxCache,
+  onPageBackgroundSelect,
   ref,
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageStackRef = useRef<HTMLDivElement>(null);
 
-  const pages = usePdfPages(document);
+  const pageRotationOffsets = editorSession.editorState.pageRotationOffsets;
+  const { layout, visible } = usePageStackWindow(
+    scrollRef,
+    pages,
+    scale,
+    pageRotationOffsets,
+  );
+  const layoutRef = useRef(layout);
+  useLayoutEffect(() => {
+    layoutRef.current = layout;
+  }, [layout]);
+
   const { prepareCenter, preparePoint } = useDocumentZoom(
     scrollRef,
     scale,
@@ -73,24 +97,43 @@ export function DocumentView({
     onNudgeGrid: editorSession.onNudgeGrid,
   });
 
+  const scrollToPage = useCallback((pageIndex: number) => {
+    const scrollEl = scrollRef.current;
+    const top = scrollTopForPage(layoutRef.current, pageIndex);
+    if (scrollEl && top != null) {
+      scrollEl.scrollTop = top;
+    }
+  }, []);
+
   const fitWidth = useCallback(() => {
     const scrollEl = scrollRef.current;
-    const stackEl = pageStackRef.current;
-    if (!scrollEl || !stackEl || pages.length === 0) {
+    if (!scrollEl || pages.length === 0) {
       return;
     }
 
-    const page = nearestPage(pages, stackEl, scrollEl.scrollTop);
-    const next =
-      page &&
-      scaleToFitWidth(page, scrollEl.clientWidth, PAGE_STACK_PADDING_PX);
+    const page = nearestPageFromLayout(
+      pages,
+      layoutRef.current,
+      scrollEl.scrollTop,
+    );
+    if (!page) {
+      return;
+    }
+    const pageIndex = page.pageNumber - 1;
+    const offset = (pageRotationOffsets[pageIndex] ?? 0) as QuarterTurn;
+    const next = scaleToFitWidth(
+      page,
+      scrollEl.clientWidth,
+      PAGE_STACK_PADDING_PX,
+      offset,
+    );
     if (next == null) {
       return;
     }
 
     prepareCenter();
     onScaleChange(next);
-  }, [onScaleChange, pages, prepareCenter]);
+  }, [onScaleChange, pageRotationOffsets, pages, prepareCenter]);
 
   useImperativeHandle(
     ref,
@@ -98,14 +141,30 @@ export function DocumentView({
       prepareZoomAnchorCenter: prepareCenter,
       prepareZoomAnchorPoint: preparePoint,
       fitWidth,
+      scrollToPage,
     }),
-    [fitWidth, prepareCenter, preparePoint],
+    [fitWidth, prepareCenter, preparePoint, scrollToPage],
   );
 
   const showEmpty = status === "empty";
   const showLoading = status === "loading";
   const showError = status === "error" && errorMessage;
   const showPages = status === "ready" && document && pages.length > 0;
+
+  const mountedPages = useMemo(() => {
+    if (!showPages || visible.endIndex < visible.startIndex) {
+      return [];
+    }
+    const result = [];
+    for (let i = visible.startIndex; i <= visible.endIndex; i += 1) {
+      const page = pages[i];
+      const entry = layout.entries[i];
+      if (page && entry) {
+        result.push({ page, entry });
+      }
+    }
+    return result;
+  }, [layout.entries, pages, showPages, visible.endIndex, visible.startIndex]);
 
   return (
     <div
@@ -130,23 +189,29 @@ export function DocumentView({
         </p>
       )}
       {showPages && (
-        <div ref={pageStackRef} className="page-stack">
-          {pages.map((page) => (
-            <PageFrame
-              key={page.pageNumber}
-              page={page}
-              scale={scale}
-              rotationOffset={
-                editorSession.editorState.pageRotationOffsets[
-                  page.pageNumber - 1
-                ] ?? 0
-              }
-              document={document}
-              session={editorSession}
-              textBoxCache={textBoxCache}
-              spaceHeldRef={pan.spaceHeldRef}
-            />
-          ))}
+        <div
+          ref={pageStackRef}
+          className="page-stack"
+          style={{ height: layout.stackHeight }}
+        >
+          {mountedPages.map(({ page, entry }) => {
+            const rotationOffset = (pageRotationOffsets[entry.pageIndex] ??
+              0) as QuarterTurn;
+            return (
+              <PageFrame
+                key={page.pageNumber}
+                page={page}
+                scale={scale}
+                rotationOffset={rotationOffset}
+                layoutTop={entry.top}
+                document={document}
+                session={editorSession}
+                textBoxCache={textBoxCache}
+                spaceHeldRef={pan.spaceHeldRef}
+                onPageBackgroundSelect={onPageBackgroundSelect}
+              />
+            );
+          })}
         </div>
       )}
     </div>

@@ -218,31 +218,32 @@ function mergeIntervals(intervals: Interval[]): Interval[] {
 }
 
 /**
- * X intervals inside `bbox` not covered by any item’s `[xMin, xMax]`.
- * Merges overlapping text spans first; drops gutters narrower than
- * `MIN_BOUNDARY_GAP_PT`.
+ * Column gutters from x-coverage: gaps **between** merged x-intervals after
+ * each clipped item is cut to `[bbox.xMin, bbox.xMax]`. Leading and trailing
+ * empty strips (margin inside the drag box) are not gutters; outer column
+ * lines stay at `bbox.xMin` / `bbox.xMax`.
  */
 function guttersFromCoverage(items: readonly Rect[], bbox: Rect): Interval[] {
-  const covered = mergeIntervals(
-    items.map((item) => ({ start: item.xMin, end: item.xMax })),
-  );
+  const xIntervals: Interval[] = [];
+  for (const item of items) {
+    const start = Math.max(item.xMin, bbox.xMin);
+    const end = Math.min(item.xMax, bbox.xMax);
+    if (start > end) {
+      continue;
+    }
+    xIntervals.push({ start, end });
+  }
+  const covered = mergeIntervals(xIntervals);
+  if (covered.length < 2) {
+    return [];
+  }
   const gutters: Interval[] = [];
-  let cursor = bbox.xMin;
-  for (const span of covered) {
-    const gapStart = Math.max(cursor, bbox.xMin);
-    const gapEnd = Math.min(span.start, bbox.xMax);
+  for (let i = 1; i < covered.length; i += 1) {
+    const gapStart = covered[i - 1]!.end;
+    const gapEnd = covered[i]!.start;
     if (gapEnd > gapStart) {
-      /* This is to avoid adding a gutter if the gap width is zero 
-      or negative. For example, a zero width gap can happen 
-      when a span starts at bbox.xMin. A negative gap width can happen
-      if the span starts before bbox.xMin.
-      */
       gutters.push({ start: gapStart, end: gapEnd });
     }
-    cursor = Math.max(cursor, span.end);
-  }
-  if (cursor < bbox.xMax) {
-    gutters.push({ start: cursor, end: bbox.xMax });
   }
   return gutters.filter((g) => g.end - g.start >= MIN_BOUNDARY_GAP_PT);
 }

@@ -124,16 +124,30 @@ describe("suggestGridFromText — rows and columns", () => {
     }
   });
 
-  it("drops a gutter center too close to the left edge", () => {
-    const gutterEnd = 6;
-    const droppedCenter = gutterEnd / 2;
-    expect(droppedCenter).toBeLessThan(MIN_BOUNDARY_GAP_PT);
-    const items = [box(gutterEnd, 80, 10, 20), box(120, 200, 10, 20)];
+  it("does not treat wide side margins as column gutters", () => {
+    const items = [box(40, 80, 10, 20), box(100, 140, 10, 20)];
     const result = suggestGridFromText(items, table);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.colBoundaries).not.toContain(droppedCenter);
-      expect(result.colBoundaries).toContain(100);
+      /* Interior gap 80–100 only; centers in left/right margin are ignored. */
+      expect(result.colBoundaries).toEqual([0, 90, 200]);
+    }
+  });
+
+  it("drops an interior gutter center too close to the left edge", () => {
+    /* Bbox x 100–400; clamped coverage leaves a 4 pt gutter 101–105 (center 103)
+     * plus a real gutter 200–220 (center 210). The narrow gutter’s center is
+     * dropped by enforceColumnMinGap; the outer pair stays 100 / 400. */
+    const insetTable = box(100, 400, 0, 100);
+    const items = [
+      box(99, 101, 10, 20),
+      box(105, 200, 10, 20),
+      box(220, 380, 10, 20),
+    ];
+    const result = suggestGridFromText(items, insetTable);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.colBoundaries).toEqual([100, 210, 400]);
     }
   });
 

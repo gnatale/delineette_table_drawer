@@ -311,8 +311,8 @@ The bbox used at create time becomes the grid’s outer boundary (first/last ent
      - After each merge, recompute every internal boundary from the new clusters (same midpoint rule). Outer boundaries stay at `bbox.yMin` and `bbox.yMax`.
      - Repeat until every consecutive pair is at least `MIN_BOUNDARY_GAP_PT` apart. Each pass removes one internal boundary, so the loop ends. One full-height row is a successful suggestion. The user can split that span afterward (§6.5).
 5. **Column occupancy (horizontal intervals without words):**
-   - Over the full table bbox height (from `bbox.yMin` to `bbox.yMax`), build x-coverage: mark x intervals covered by any clipped item’s `[xMin, xMax]`.
-   - Uncovered x intervals inside `[bbox.xMin, bbox.xMax]` are **gutters**.
+   - Over the full table bbox height (from `bbox.yMin` to `bbox.yMax`), build x-coverage: for each clipped item, take `[xMin, xMax]` **clamped** to `[bbox.xMin, bbox.xMax]`, then merge overlapping or touching intervals.
+   - A **gutter** is an x interval strictly **between** two covered intervals (gaps from the outer edge of the box to the first span, or from the last span to the outer edge, are margin, not gutters).
    - Ignore gutters narrower than `MIN_BOUNDARY_GAP_PT` (treat as noise / tight kerning).
 6. **Column boundaries (vertical):**
    - Outermost: `colBoundaries[0] = bbox.xMin`, `colBoundaries[m] = bbox.xMax`.

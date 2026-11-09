@@ -4,6 +4,16 @@ import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 
 /** Selects Create grid and optionally sets uniform-fallback options (visible only in that tool). */
+async function openToolbarOptions(page: Page): Promise<void> {
+  const toggle = page.getByRole("button", { name: "Options" });
+  const panel = page.getByRole("dialog", { name: "Options" });
+  if (await panel.isVisible()) {
+    return;
+  }
+  await toggle.click();
+  await panel.waitFor({ state: "visible" });
+}
+
 export async function armCreateGridTool(
   page: Page,
   options: {
@@ -13,6 +23,13 @@ export async function armCreateGridTool(
   } = {},
 ): Promise<void> {
   await page.getByRole("radio", { name: "Create grid" }).click();
+  const needsOptionsPanel =
+    options.suggestFromText !== undefined ||
+    options.rows !== undefined ||
+    options.columns !== undefined;
+  if (needsOptionsPanel) {
+    await openToolbarOptions(page);
+  }
   if (options.suggestFromText === false) {
     await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
   } else if (options.suggestFromText === true) {

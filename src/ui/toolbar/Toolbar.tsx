@@ -8,6 +8,7 @@ import {
   RotateCcw,
   RotateCw,
   Save,
+  SlidersHorizontal,
   Table2,
   Undo2,
   UnfoldHorizontal,
@@ -18,6 +19,7 @@ import {
 import type { GridStyle } from "../../core/types.ts";
 import type { EditorTool } from "../editor/useEditorSession.ts";
 import { formatZoomPercent } from "../shared/zoom.ts";
+import { useOptionsPanel } from "./useOptionsPanel.ts";
 import "./Toolbar.css";
 
 const TOOLBAR_ICON_SIZE = 16;
@@ -137,6 +139,13 @@ export function Toolbar({
   };
 
   const editorDisabled = !documentOpen;
+  const optionsToggleRef = useRef<HTMLButtonElement>(null);
+  const optionsPanelRef = useRef<HTMLDivElement>(null);
+  const {
+    isOpen: optionsOpen,
+    align: optionsAlign,
+    onToggleClick,
+  } = useOptionsPanel(editorDisabled, optionsToggleRef, optionsPanelRef);
 
   return (
     <header className="toolbar">
@@ -307,104 +316,139 @@ export function Toolbar({
             </button>
           ))}
         </div>
-        <div
-          className="toolbar-group toolbar-group--fields"
-          role="group"
-          aria-label="Grid stroke"
-        >
-          <label className="toolbar-field" title="Line colour for every grid">
-            Colour
-            <input
-              type="color"
-              className="toolbar-color"
-              value={style.strokeColor}
-              disabled={editorDisabled}
-              onChange={(event) => {
-                onStyleChange({ ...style, strokeColor: event.target.value });
-              }}
-              data-style-color=""
-            />
-          </label>
-          <label className="toolbar-field" title="Line width in points">
-            Width
-            <input
-              type="number"
-              min={0.1}
-              max={10}
-              step={0.25}
-              className="toolbar-number"
-              value={style.strokeWidth}
-              disabled={editorDisabled}
-              onChange={(event) => {
-                onStyleChange({
-                  ...style,
-                  strokeWidth: parseWidth(
-                    event.target.value,
-                    style.strokeWidth,
-                  ),
-                });
-              }}
-              data-style-width=""
-            />
-          </label>
-        </div>
-        {tool === "create" && (
-          <div
-            className="toolbar-group toolbar-group--fields"
-            role="group"
-            aria-label="New grid"
+        <div className="toolbar-options-anchor">
+          <button
+            type="button"
+            ref={optionsToggleRef}
+            className={`toolbar-button toolbar-button--with-icon${optionsOpen ? " toolbar-button--active" : ""}`}
+            aria-label="Options"
+            title="Grid line and new-grid defaults"
+            aria-expanded={optionsOpen}
+            aria-haspopup="dialog"
+            disabled={editorDisabled}
+            onClick={onToggleClick}
+            data-options-toggle=""
           >
-            <label
-              className="toolbar-field"
-              title="Derive rows and columns from the page text"
+            <SlidersHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
+            Options
+          </button>
+          {optionsOpen ? (
+            <div
+              ref={optionsPanelRef}
+              className={`toolbar-options-panel toolbar-options-panel--${optionsAlign}`}
+              role="dialog"
+              aria-label="Options"
             >
-              <input
-                type="checkbox"
-                checked={suggestFromText}
-                disabled={editorDisabled}
-                onChange={(event) =>
-                  onSuggestFromTextChange(event.target.checked)
-                }
-                data-suggest-toggle=""
-              />
-              Suggest from text
-            </label>
-            <label
-              className="toolbar-field"
-              title="Rows used when suggestion is off or the page has no text"
-            >
-              Rows
-              <input
-                type="number"
-                min={1}
-                max={99}
-                className="toolbar-number"
-                value={initialRows}
-                disabled={editorDisabled}
-                aria-label="Rows"
-                onChange={onInitialRowsChange}
-                data-fallback-rows=""
-              />
-            </label>
-            <label
-              className="toolbar-field"
-              title="Columns used when suggestion is off or the page has no text"
-            >
-              Columns
-              <input
-                type="number"
-                min={1}
-                max={99}
-                className="toolbar-number"
-                value={initialColumns}
-                disabled={editorDisabled}
-                aria-label="Columns"
-                onChange={onInitialColumnsChange}
-                data-fallback-columns=""
-              />
-            </label>
-          </div>
-        )}
+              <div
+                className="toolbar-options-section"
+                role="group"
+                aria-label="Grid stroke"
+              >
+                <span className="toolbar-options-heading">Grid stroke</span>
+                <label
+                  className="toolbar-field toolbar-options-field"
+                  title="Line colour for every grid"
+                >
+                  Colour
+                  <input
+                    type="color"
+                    className="toolbar-color"
+                    value={style.strokeColor}
+                    disabled={editorDisabled}
+                    onChange={(event) => {
+                      onStyleChange({
+                        ...style,
+                        strokeColor: event.target.value,
+                      });
+                    }}
+                    data-style-color=""
+                  />
+                </label>
+                <label
+                  className="toolbar-field toolbar-options-field"
+                  title="Line width in points"
+                >
+                  Width
+                  <input
+                    type="number"
+                    min={0.1}
+                    max={10}
+                    step={0.25}
+                    className="toolbar-number"
+                    value={style.strokeWidth}
+                    disabled={editorDisabled}
+                    onChange={(event) => {
+                      onStyleChange({
+                        ...style,
+                        strokeWidth: parseWidth(
+                          event.target.value,
+                          style.strokeWidth,
+                        ),
+                      });
+                    }}
+                    data-style-width=""
+                  />
+                </label>
+              </div>
+              <div
+                className="toolbar-options-section"
+                role="group"
+                aria-label="New grid"
+              >
+                <span className="toolbar-options-heading">New grid</span>
+                <label
+                  className="toolbar-field toolbar-options-field"
+                  title="Derive rows and columns from the page text"
+                >
+                  <input
+                    type="checkbox"
+                    checked={suggestFromText}
+                    disabled={editorDisabled}
+                    onChange={(event) =>
+                      onSuggestFromTextChange(event.target.checked)
+                    }
+                    data-suggest-toggle=""
+                  />
+                  Suggest from text
+                </label>
+                <label
+                  className="toolbar-field toolbar-options-field"
+                  title="Rows used when suggestion is off or the page has no text"
+                >
+                  Rows
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    className="toolbar-number"
+                    value={initialRows}
+                    disabled={editorDisabled}
+                    aria-label="Rows"
+                    onChange={onInitialRowsChange}
+                    data-fallback-rows=""
+                  />
+                </label>
+                <label
+                  className="toolbar-field toolbar-options-field"
+                  title="Columns used when suggestion is off or the page has no text"
+                >
+                  Columns
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    className="toolbar-number"
+                    value={initialColumns}
+                    disabled={editorDisabled}
+                    aria-label="Columns"
+                    onChange={onInitialColumnsChange}
+                    data-fallback-columns=""
+                  />
+                </label>
+              </div>
+            </div>
+          ) : null}
+        </div>
       </div>
     </header>
   );

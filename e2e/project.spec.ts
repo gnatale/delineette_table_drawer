@@ -7,6 +7,7 @@ import {
 } from "../scripts/tableFixtureSpec.ts";
 import {
   activeSegmentCount,
+  armCreateGridTool,
   dragInViewSpace,
   openPdfFixture,
   pageOverlay,
@@ -19,8 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 test("round-trips a grid through save and load project", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, { suggestFromText: false });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
 
   const overlay = pageOverlay(page, 0);
@@ -48,8 +48,7 @@ test("keeps the open document when project hash does not match", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, { suggestFromText: false });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
 
   const downloadPromise = page.waitForEvent("download");
@@ -87,8 +86,7 @@ test("keeps the open document when project hash does not match", async ({
 
 test("shows a warning for grids on pages not in the PDF", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, { suggestFromText: false });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
 
   const downloadPromise = page.waitForEvent("download");

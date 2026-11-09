@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
+import { GridPanel } from "../overlay/GridPanel.tsx";
 import { PageOverlay } from "../overlay/PageOverlay.tsx";
 import { usePageOverlay } from "../overlay/usePageOverlay.ts";
 import { PageCanvas } from "./PageCanvas.tsx";
@@ -45,6 +46,15 @@ export function PageFrame({
     onPageBackgroundSelect,
   });
 
+  const panelGrid =
+    session.tool === "select" && session.selection?.gridId
+      ? session.editorState.grids.find(
+          (grid) =>
+            grid.id === session.selection!.gridId &&
+            grid.pageIndex === frame.pageIndex,
+        )
+      : null;
+
   return (
     <div
       className="page-wrapper"
@@ -61,6 +71,21 @@ export function PageFrame({
       ) : null}
       <PageCanvas page={page} scale={scale} rotation={frame.effectiveRotate} />
       <PageOverlay {...overlay} />
+      {panelGrid && session.selection ? (
+        <GridPanel
+          grid={panelGrid}
+          selection={session.selection}
+          viewSize={{
+            viewWidth: frame.viewWidth,
+            viewHeight: frame.viewHeight,
+          }}
+          onSplitRow={session.onSplitRow}
+          onSplitColumn={session.onSplitColumn}
+          onRemoveRow={session.onRemoveRow}
+          onRemoveColumn={session.onRemoveColumn}
+          onDeleteGrid={session.onDeleteGrid}
+        />
+      ) : null}
     </div>
   );
 }

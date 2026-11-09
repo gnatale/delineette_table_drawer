@@ -1,0 +1,46 @@
+.grid-panel {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 6px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.grid-panel-label {
+  font-size: 0.8rem;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+  margin-right: 2px;
+}
+
+.grid-panel-button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 2px 6px;
+  border: 1px solid #aaa;
+  border-radius: 3px;
+  background: #f5f5f5;
+  cursor: pointer;
+}
+
+.grid-panel-button:hover:not(:disabled) {
+  background: #ebebeb;
+}
+
+.grid-panel-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.grid-panel-button--danger {
+  color: #8b0000;
+  border-color: #c08080;
+}

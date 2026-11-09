@@ -1,8 +1,31 @@
 import { useRef, type ChangeEvent } from "react";
 
+import type { GridStyle } from "../../core/types.ts";
 import type { EditorTool } from "../editor/useEditorSession.ts";
 import { formatZoomPercent } from "../shared/zoom.ts";
 import "./Toolbar.css";
+
+const TOOLS: { mode: EditorTool; label: string; title: string }[] = [
+  { mode: "select", label: "Select", title: "Select, move and resize grids" },
+  {
+    mode: "create",
+    label: "Create grid",
+    title: "Drag a table bounding box to create a grid",
+  },
+  {
+    mode: "remove-segment",
+    label: "Remove segment",
+    title: "Click a line to hide it; shift-click a hidden line to restore it",
+  },
+];
+
+function parseWidth(value: string, fallback: number): number {
+  const parsed = Number.parseFloat(value);
+  if (Number.isNaN(parsed)) {
+    return fallback;
+  }
+  return Math.min(Math.max(parsed, 0.1), 10);
+}
 
 type ToolbarProps = {
   scale: number;
@@ -10,32 +33,24 @@ type ToolbarProps = {
   onLoadProject: (file: File) => void;
   onSaveProject: () => void;
   isSavingProject: boolean;
+  onExportPdf: () => void;
+  isExporting: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFitWidth: () => void;
   documentOpen: boolean;
+  onUndo: () => void;
+  canUndo: boolean;
   tool: EditorTool;
   onToolChange: (tool: EditorTool) => void;
+  style: GridStyle;
+  onStyleChange: (style: GridStyle) => void;
   suggestFromText: boolean;
   onSuggestFromTextChange: (enabled: boolean) => void;
   initialRows: number;
   initialColumns: number;
   onInitialRowsChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onInitialColumnsChange: (event: ChangeEvent<HTMLInputElement>) => void;
-  onSplitRow: () => void;
-  onSplitColumn: () => void;
-  onRemoveRow: () => void;
-  onRemoveColumn: () => void;
-  onDeleteGrid: () => void;
-  deleteGridEnabled: boolean;
-  splitRowEnabled: boolean;
-  splitColumnEnabled: boolean;
-  removeRowEnabled: boolean;
-  removeColumnEnabled: boolean;
-  onUndo: () => void;
-  canUndo: boolean;
-  onExportPdf: () => void;
-  isExporting: boolean;
   rotationEnabled: boolean;
   onRotateCw: () => void;
   onRotateCcw: () => void;
@@ -48,32 +63,24 @@ export function Toolbar({
   onLoadProject,
   onSaveProject,
   isSavingProject,
+  onExportPdf,
+  isExporting,
   onZoomIn,
   onZoomOut,
   onFitWidth,
   documentOpen,
+  onUndo,
+  canUndo,
   tool,
   onToolChange,
+  style,
+  onStyleChange,
   suggestFromText,
   onSuggestFromTextChange,
   initialRows,
   initialColumns,
   onInitialRowsChange,
   onInitialColumnsChange,
-  onSplitRow,
-  onSplitColumn,
-  onRemoveRow,
-  onRemoveColumn,
-  onDeleteGrid,
-  deleteGridEnabled,
-  splitRowEnabled,
-  splitColumnEnabled,
-  removeRowEnabled,
-  removeColumnEnabled,
-  onUndo,
-  canUndo,
-  onExportPdf,
-  isExporting,
   rotationEnabled,
   onRotateCw,
   onRotateCcw,
@@ -160,18 +167,42 @@ export function Toolbar({
         <button
           type="button"
           className="toolbar-button"
+          onClick={onZoomOut}
+          aria-label="Zoom out"
+        >
+          −
+        </button>
+        <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={onZoomIn}
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          className="toolbar-button"
+          onClick={onFitWidth}
+          disabled={!documentOpen}
+        >
+          Fit width
+        </button>
+        <span className="toolbar-separator" aria-hidden="true" />
+        <button
+          type="button"
+          className="toolbar-button"
           aria-label="Undo"
+          title="Undo (⌘Z)"
           disabled={editorDisabled || !canUndo}
           onClick={onUndo}
+          data-undo=""
         >
           Undo
         </button>
         <span className="toolbar-separator" aria-hidden="true" />
-        <div
-          className="toolbar-tool-group"
-          role="group"
-          aria-label="Page rotation"
-        >
+        <div className="toolbar-group" role="group" aria-label="Page rotation">
           <button
             type="button"
             className="toolbar-button"
@@ -202,147 +233,113 @@ export function Toolbar({
         </div>
         <span className="toolbar-separator" aria-hidden="true" />
         <div
-          className="toolbar-tool-group"
-          role="group"
-          aria-label="Grid tools"
+          className="toolbar-group"
+          role="radiogroup"
+          aria-label="Editing tool"
         >
-          <button
-            type="button"
-            className="toolbar-button"
-            aria-label="Select"
-            aria-pressed={tool === "select"}
-            disabled={editorDisabled}
-            onClick={() => onToolChange("select")}
-          >
-            Select
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            aria-label="Create grid"
-            aria-pressed={tool === "create"}
-            disabled={editorDisabled}
-            onClick={() => onToolChange("create")}
-          >
-            Create grid
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            aria-label="Remove segment"
-            aria-pressed={tool === "remove-segment"}
-            disabled={editorDisabled}
-            onClick={() => onToolChange("remove-segment")}
-          >
-            Remove segment
-          </button>
+          {TOOLS.map(({ mode, label, title }) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={tool === mode}
+              title={title}
+              className={`toolbar-button${tool === mode ? " toolbar-button--active" : ""}`}
+              onClick={() => onToolChange(mode)}
+              disabled={editorDisabled}
+              data-tool={mode}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <span className="toolbar-separator" aria-hidden="true" />
-        <label className="toolbar-field">
+        <label className="toolbar-field" title="Line colour for every grid">
+          Colour
           <input
-            type="checkbox"
-            checked={suggestFromText}
+            type="color"
+            className="toolbar-color"
+            value={style.strokeColor}
             disabled={editorDisabled}
-            onChange={(event) => onSuggestFromTextChange(event.target.checked)}
-          />
-          <span>Suggest from text</span>
-        </label>
-        <label className="toolbar-field">
-          <span className="toolbar-field-label">Rows</span>
-          <input
-            type="number"
-            className="toolbar-number"
-            min={1}
-            value={initialRows}
-            disabled={editorDisabled}
-            aria-label="Rows"
-            onChange={onInitialRowsChange}
+            onChange={(event) => {
+              onStyleChange({ ...style, strokeColor: event.target.value });
+            }}
+            data-style-color=""
           />
         </label>
-        <label className="toolbar-field">
-          <span className="toolbar-field-label">Columns</span>
+        <label className="toolbar-field" title="Line width in points">
+          Width
           <input
             type="number"
+            min={0.1}
+            max={10}
+            step={0.25}
             className="toolbar-number"
-            min={1}
-            value={initialColumns}
+            value={style.strokeWidth}
             disabled={editorDisabled}
-            aria-label="Columns"
-            onChange={onInitialColumnsChange}
+            onChange={(event) => {
+              onStyleChange({
+                ...style,
+                strokeWidth: parseWidth(event.target.value, style.strokeWidth),
+              });
+            }}
+            data-style-width=""
           />
         </label>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-label="Split row"
-          disabled={!splitRowEnabled}
-          onClick={onSplitRow}
-        >
-          Split row
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-label="Split column"
-          disabled={!splitColumnEnabled}
-          onClick={onSplitColumn}
-        >
-          Split column
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-label="Remove row"
-          disabled={!removeRowEnabled}
-          onClick={onRemoveRow}
-        >
-          Remove row
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-label="Remove column"
-          disabled={!removeColumnEnabled}
-          onClick={onRemoveColumn}
-        >
-          Remove column
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-label="Delete grid"
-          disabled={!deleteGridEnabled}
-          onClick={onDeleteGrid}
-        >
-          Delete grid
-        </button>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={onZoomOut}
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={onZoomIn}
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={onFitWidth}
-          disabled={!documentOpen}
-        >
-          Fit width
-        </button>
+        {tool === "create" && (
+          <>
+            <span className="toolbar-separator" aria-hidden="true" />
+            <label
+              className="toolbar-field"
+              title="Derive rows and columns from the page text"
+            >
+              <input
+                type="checkbox"
+                checked={suggestFromText}
+                disabled={editorDisabled}
+                onChange={(event) =>
+                  onSuggestFromTextChange(event.target.checked)
+                }
+                data-suggest-toggle=""
+              />
+              Suggest from text
+            </label>
+            <label
+              className="toolbar-field"
+              title="Rows used when suggestion is off or the page has no text"
+            >
+              Rows
+              <input
+                type="number"
+                min={1}
+                max={99}
+                className="toolbar-number"
+                value={initialRows}
+                disabled={editorDisabled}
+                aria-label="Rows"
+                onChange={onInitialRowsChange}
+                data-fallback-rows=""
+              />
+            </label>
+            <label
+              className="toolbar-field"
+              title="Columns used when suggestion is off or the page has no text"
+            >
+              Columns
+              <input
+                type="number"
+                min={1}
+                max={99}
+                className="toolbar-number"
+                value={initialColumns}
+                disabled={editorDisabled}
+                aria-label="Columns"
+                onChange={onInitialColumnsChange}
+                data-fallback-columns=""
+              />
+            </label>
+          </>
+        )}
       </div>
     </header>
   );

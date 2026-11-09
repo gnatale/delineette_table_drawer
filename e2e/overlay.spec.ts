@@ -10,6 +10,7 @@ import {
   clickInViewSpace,
   dragInViewSpace,
   horizontalLineYs,
+  armCreateGridTool,
   openPdfFixture,
   pageOverlay,
   readSegmentLines,
@@ -25,38 +26,27 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("shows empty state and disabled span actions before a PDF is open", async ({
-  page,
-}) => {
+test("shows empty state before a PDF is open", async ({ page }) => {
   await expect(page.getByText("Open a PDF to get started.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Split row" })).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Split column" }),
-  ).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Remove row" })).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Remove column" }),
-  ).toBeDisabled();
+  await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
 
-test("shows canvas and overlay after open; span actions stay disabled until a grid exists", async ({
+test("shows canvas and overlay after open; grid panel hidden until a grid is selected", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
   await expect(page.locator('[data-page-number="1"]')).toBeVisible();
   await expect(pageOverlay(page, 0)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Split row" })).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Split column" }),
-  ).toBeDisabled();
+  await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
 
 test("creates a uniform 3×3 grid when suggest is off", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("3");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("3");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "3",
+    columns: "3",
+  });
 
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
 
@@ -68,8 +58,7 @@ test("creates a uniform 3×3 grid when suggest is off", async ({ page }) => {
 
 test("downloads annotated PDF after creating a grid", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, { suggestFromText: false });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
 
   const downloadPromise = page.waitForEvent("download");
@@ -92,7 +81,7 @@ test("ignores a create drag smaller than MIN_BOUNDARY_GAP_PT on either axis", as
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page);
 
   const gap = MIN_BOUNDARY_GAP_PT - 0.5;
   await dragInViewSpace(
@@ -110,8 +99,7 @@ test("suggests a grid from text in the simple-table region", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).check();
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, { suggestFromText: true });
 
   await dragInViewSpace(page, 0, { x: 80, y: 87 }, { x: 456, y: 157 });
 
@@ -135,15 +123,16 @@ test("suggests a grid from text in the simple-table region", async ({
 
 test("moves the selected grid when dragging the interior", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("2");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "2",
+  });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 
   const before = await readSegmentLines(pageOverlay(page, 0));
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   const delta = { x: 24, y: 18 };
   await dragInViewSpace(
     page,
@@ -168,17 +157,18 @@ test("drags an internal vertical boundary and clamps to the neighbor gap", async
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("3");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "3",
+  });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 400 });
 
   const overlay = pageOverlay(page, 0);
   const beforeXs = verticalLineXs(await readSegmentLines(overlay));
   expect(beforeXs).toEqual([100, 200, 300, 400]);
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   await dragInViewSpace(page, 0, { x: 200, y: 300 }, { x: 350, y: 300 });
 
   const afterXs = verticalLineXs(await readSegmentLines(overlay));
@@ -193,13 +183,14 @@ test("split column and remove column change vertical line count; remove row disa
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("1");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("2");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "1",
+    columns: "2",
+  });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 280 });
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 150, y: 240 });
 
   await expect(page.getByRole("button", { name: "Remove row" })).toBeDisabled();
@@ -224,13 +215,14 @@ test("remove-segment tool toggles data-removed on a segment", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("2");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "2",
+  });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 
-  await page.getByRole("button", { name: "Remove segment" }).click();
+  await page.getByRole("radio", { name: "Remove segment" }).click();
   const target = { x: 100, y: 250 };
   await clickInViewSpace(page, 0, target);
 
@@ -276,7 +268,7 @@ test("primary-button create drag does not scroll; middle-button drag on the page
     left: el.scrollLeft,
   }));
 
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page);
   await dragInViewSpace(page, 0, { x: 120, y: 220 }, { x: 320, y: 420 });
 
   const afterCreate = await scroll.evaluate((el) => ({
@@ -307,10 +299,11 @@ test("primary-button create drag does not scroll; middle-button drag on the page
 });
 
 async function createUniformGrid2x2(page: Page) {
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("2");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("2");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "2",
+  });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 }
 
@@ -328,7 +321,7 @@ test("one interior drag then Undo restores segment positions", async ({
 
   const before = await readSegmentLines(pageOverlay(page, 0));
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   const delta = { x: 30, y: 12 };
   await dragInViewSpace(
     page,
@@ -378,7 +371,7 @@ test("Ctrl/Cmd+Z matches the Undo button", async ({ page }) => {
   const overlay = pageOverlay(page, 0);
   const before = await readSegmentLines(overlay);
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 200, y: 280 });
 
   await page.keyboard.press("ControlOrMeta+KeyZ");
@@ -399,7 +392,7 @@ test("arrow nudge moves the grid and Undo restores it", async ({ page }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
   await createUniformGrid2x2(page);
 
-  await page.getByRole("button", { name: "Select" }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 150, y: 250 });
 
   const before = await readSegmentLines(pageOverlay(page, 0));
@@ -443,10 +436,11 @@ test("rotate-90 fixture uses a 792×612 view box and keeps segments inside it", 
   expect(view.viewWidth).toBeCloseTo(792, 0);
   expect(view.viewHeight).toBeCloseTo(612, 0);
 
-  await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
-  await page.getByRole("spinbutton", { name: "Rows" }).fill("3");
-  await page.getByRole("spinbutton", { name: "Columns" }).fill("3");
-  await page.getByRole("button", { name: "Create grid" }).click();
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "3",
+    columns: "3",
+  });
   await dragInViewSpace(page, 0, { x: 80, y: 80 }, { x: 700, y: 520 });
 
   const lines = await readSegmentLines(overlay);

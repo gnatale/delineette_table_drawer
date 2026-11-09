@@ -3,6 +3,31 @@ import { fileURLToPath } from "node:url";
 
 import type { Locator, Page } from "@playwright/test";
 
+/** Selects Create grid and optionally sets uniform-fallback options (visible only in that tool). */
+export async function armCreateGridTool(
+  page: Page,
+  options: {
+    suggestFromText?: boolean;
+    rows?: string;
+    columns?: string;
+  } = {},
+): Promise<void> {
+  await page.getByRole("radio", { name: "Create grid" }).click();
+  if (options.suggestFromText === false) {
+    await page.getByRole("checkbox", { name: "Suggest from text" }).uncheck();
+  } else if (options.suggestFromText === true) {
+    await page.getByRole("checkbox", { name: "Suggest from text" }).check();
+  }
+  if (options.rows !== undefined) {
+    await page.getByRole("spinbutton", { name: "Rows" }).fill(options.rows);
+  }
+  if (options.columns !== undefined) {
+    await page
+      .getByRole("spinbutton", { name: "Columns" })
+      .fill(options.columns);
+  }
+}
+
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 /** Absolute path to a file under the repo root (e.g. test fixtures). */

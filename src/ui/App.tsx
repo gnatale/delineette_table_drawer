@@ -185,16 +185,8 @@ export default function App() {
         initialColumns={editorSession.initialColumns}
         onInitialRowsChange={editorSession.onInitialRowsChange}
         onInitialColumnsChange={editorSession.onInitialColumnsChange}
-        onSplitRow={editorSession.onSplitRow}
-        onSplitColumn={editorSession.onSplitColumn}
-        onRemoveRow={editorSession.onRemoveRow}
-        onRemoveColumn={editorSession.onRemoveColumn}
-        onDeleteGrid={editorSession.onDeleteGrid}
-        deleteGridEnabled={editorSession.deleteGridEnabled}
-        splitRowEnabled={editorSession.splitRowEnabled}
-        splitColumnEnabled={editorSession.splitColumnEnabled}
-        removeRowEnabled={editorSession.removeRowEnabled}
-        removeColumnEnabled={editorSession.removeColumnEnabled}
+        style={editorSession.editorState.style}
+        onStyleChange={editorSession.onStyleChange}
         rotationEnabled={rotationEnabled}
         onRotateCw={() => runRotation("cw")}
         onRotateCcw={() => runRotation("ccw")}

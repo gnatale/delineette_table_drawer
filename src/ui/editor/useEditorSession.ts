@@ -18,6 +18,7 @@ import {
   removeRowSpan,
   replacePresent,
   rotatePages,
+  setStyle,
   splitColumnSpan,
   splitRowSpan,
   toggleSegment,
@@ -31,6 +32,7 @@ import {
   type DragBoundaryAxis,
   type EditorState,
   type Grid,
+  type GridStyle,
   type History,
   type SegmentRef,
   type ToggleSegmentResult,
@@ -39,7 +41,6 @@ import {
 import { emptyEditorState, replaceGridInState } from "./editorSessionState.ts";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 import { effectiveGridSelection } from "./effectiveGridSelection.ts";
-import { spanActionEnablement } from "./spanActionEnablement.ts";
 
 export type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 
@@ -96,11 +97,6 @@ export function useEditorSession(
   const effectiveSelection = useMemo(
     () => effectiveGridSelection(editorState.grids, selection),
     [editorState.grids, selection],
-  );
-
-  const spanActions = useMemo(
-    () => spanActionEnablement(editorState.grids, effectiveSelection),
-    [editorState.grids, effectiveSelection],
   );
 
   /** Start of a drag that should be one undo step; see `finishGesture` in `core/history.ts`. */
@@ -377,6 +373,16 @@ export function useEditorSession(
     [],
   );
 
+  const onStyleChange = useCallback((style: GridStyle) => {
+    setHistory((prev) => {
+      const result = setStyle(prev.present, style);
+      if (!result.ok) {
+        return prev;
+      }
+      return commit(prev, result.value);
+    });
+  }, []);
+
   return {
     editorState,
     tool,
@@ -409,11 +415,7 @@ export function useEditorSession(
     onUndo,
     onRotatePages,
     canUndo,
-    deleteGridEnabled: effectiveSelection !== null,
-    splitRowEnabled: spanActions.splitRowEnabled,
-    splitColumnEnabled: spanActions.splitColumnEnabled,
-    removeRowEnabled: spanActions.removeRowEnabled,
-    removeColumnEnabled: spanActions.removeColumnEnabled,
+    onStyleChange,
     onInitialRowsChange,
     onInitialColumnsChange,
   };

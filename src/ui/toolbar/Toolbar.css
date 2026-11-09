@@ -57,18 +57,40 @@
   font-size: 0.9rem;
 }
 
-.toolbar-tool-group {
+.toolbar-group {
   display: flex;
-  align-items: center;
   gap: 4px;
 }
 
+.toolbar-button--active {
+  background: #1e6fd9;
+  border-color: #1a5fba;
+  color: #fff;
+}
+
+.toolbar-button--active:hover:not(:disabled) {
+  background: #1a62c2;
+}
+
 .toolbar-field {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   font-size: 0.9rem;
+}
+
+.toolbar-color {
+  width: 2rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid #aaa;
+  border-radius: 4px;
   cursor: pointer;
+}
+
+.toolbar-color:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .toolbar-field:has(input:disabled) {

@@ -149,44 +149,50 @@ export function Toolbar({
     <header className="toolbar">
       <h1 className="toolbar-title">Delineette - PDF Table Grid Drawer</h1>
       <div className="toolbar-actions">
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          aria-label="Open PDF"
-          title="Open PDF"
-          onClick={onPickFile}
+        <div
+          className="toolbar-group toolbar-group--segmented"
+          role="group"
+          aria-label="File"
         >
-          <FolderOpen aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          aria-label="Load project"
-          title="Load project"
-          onClick={onPickProject}
-        >
-          <FolderInput aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          aria-label="Save project"
-          title="Save project"
-          disabled={editorDisabled || isSavingProject}
-          onClick={onSaveProject}
-        >
-          <Save aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          aria-label="Export PDF"
-          title="Export PDF"
-          disabled={editorDisabled || isExporting}
-          onClick={onExportPdf}
-        >
-          <FileDown aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Open PDF"
+            title="Open PDF"
+            onClick={onPickFile}
+          >
+            <FolderOpen aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Load project"
+            title="Load project"
+            onClick={onPickProject}
+          >
+            <FolderInput aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Save project"
+            title="Save project"
+            disabled={editorDisabled || isSavingProject}
+            onClick={onSaveProject}
+          >
+            <Save aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Export PDF"
+            title="Export PDF"
+            disabled={editorDisabled || isExporting}
+            onClick={onExportPdf}
+          >
+            <FileDown aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -202,50 +208,59 @@ export function Toolbar({
           aria-label="Project zip file"
           onChange={onProjectFileChange}
         />
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          onClick={onZoomOut}
-          aria-label="Zoom out"
-          title="Zoom out"
+        <div
+          className="toolbar-group toolbar-group--segmented"
+          role="group"
+          aria-label="Zoom"
         >
-          <ZoomOut aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          onClick={onZoomIn}
-          aria-label="Zoom in"
-          title="Zoom in"
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            onClick={onZoomOut}
+            aria-label="Zoom out"
+            title="Zoom out"
+          >
+            <ZoomOut aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            onClick={onZoomIn}
+            aria-label="Zoom in"
+            title="Zoom in"
+          >
+            <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            onClick={onFitWidth}
+            disabled={!documentOpen}
+            aria-label="Fit width"
+            title="Fit width"
+          >
+            <UnfoldHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+        </div>
+        <div className="toolbar-group toolbar-group--segmented">
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Undo"
+            title="Undo (⌘Z)"
+            disabled={editorDisabled || !canUndo}
+            onClick={onUndo}
+            data-undo=""
+          >
+            <Undo2 aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+        </div>
+        <div
+          className="toolbar-group toolbar-group--segmented"
+          role="group"
+          aria-label="Page rotation"
         >
-          <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          onClick={onFitWidth}
-          disabled={!documentOpen}
-          aria-label="Fit width"
-          title="Fit width"
-        >
-          <UnfoldHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <button
-          type="button"
-          className="toolbar-button toolbar-button--icon"
-          aria-label="Undo"
-          title="Undo (⌘Z)"
-          disabled={editorDisabled || !canUndo}
-          onClick={onUndo}
-          data-undo=""
-        >
-          <Undo2 aria-hidden size={TOOLBAR_ICON_SIZE} />
-        </button>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <div className="toolbar-group" role="group" aria-label="Page rotation">
           <button
             type="button"
             className="toolbar-button toolbar-button--icon"
@@ -277,9 +292,8 @@ export function Toolbar({
             <RefreshCw aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
         </div>
-        <span className="toolbar-separator" aria-hidden="true" />
         <div
-          className="toolbar-group"
+          className="toolbar-group toolbar-group--segmented"
           role="radiogroup"
           aria-label="Editing tool"
         >
@@ -300,42 +314,53 @@ export function Toolbar({
             </button>
           ))}
         </div>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <label className="toolbar-field" title="Line colour for every grid">
-          Colour
-          <input
-            type="color"
-            className="toolbar-color"
-            value={style.strokeColor}
-            disabled={editorDisabled}
-            onChange={(event) => {
-              onStyleChange({ ...style, strokeColor: event.target.value });
-            }}
-            data-style-color=""
-          />
-        </label>
-        <label className="toolbar-field" title="Line width in points">
-          Width
-          <input
-            type="number"
-            min={0.1}
-            max={10}
-            step={0.25}
-            className="toolbar-number"
-            value={style.strokeWidth}
-            disabled={editorDisabled}
-            onChange={(event) => {
-              onStyleChange({
-                ...style,
-                strokeWidth: parseWidth(event.target.value, style.strokeWidth),
-              });
-            }}
-            data-style-width=""
-          />
-        </label>
+        <div
+          className="toolbar-group toolbar-group--fields"
+          role="group"
+          aria-label="Grid stroke"
+        >
+          <label className="toolbar-field" title="Line colour for every grid">
+            Colour
+            <input
+              type="color"
+              className="toolbar-color"
+              value={style.strokeColor}
+              disabled={editorDisabled}
+              onChange={(event) => {
+                onStyleChange({ ...style, strokeColor: event.target.value });
+              }}
+              data-style-color=""
+            />
+          </label>
+          <label className="toolbar-field" title="Line width in points">
+            Width
+            <input
+              type="number"
+              min={0.1}
+              max={10}
+              step={0.25}
+              className="toolbar-number"
+              value={style.strokeWidth}
+              disabled={editorDisabled}
+              onChange={(event) => {
+                onStyleChange({
+                  ...style,
+                  strokeWidth: parseWidth(
+                    event.target.value,
+                    style.strokeWidth,
+                  ),
+                });
+              }}
+              data-style-width=""
+            />
+          </label>
+        </div>
         {tool === "create" && (
-          <>
-            <span className="toolbar-separator" aria-hidden="true" />
+          <div
+            className="toolbar-group toolbar-group--fields"
+            role="group"
+            aria-label="New grid"
+          >
             <label
               className="toolbar-field"
               title="Derive rows and columns from the page text"
@@ -385,7 +410,7 @@ export function Toolbar({
                 data-fallback-columns=""
               />
             </label>
-          </>
+          </div>
         )}
       </div>
     </header>

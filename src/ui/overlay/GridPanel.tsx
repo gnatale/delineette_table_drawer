@@ -1,5 +1,10 @@
 import { Trash2 } from "lucide-react";
 
+import {
+  canMergeCells,
+  canUnmergeCells,
+  type CellRange,
+} from "../../core/index.ts";
 import type { Grid, ViewSize } from "../../core/types.ts";
 import type { GridSelection } from "../editor/editorSessionTypes.ts";
 import "./GridPanel.css";
@@ -14,8 +19,29 @@ type GridPanelProps = {
   onSplitColumn: () => void;
   onRemoveRow: () => void;
   onRemoveColumn: () => void;
+  onMergeCells: () => void;
+  onUnmergeCells: () => void;
   onDeleteGrid: () => void;
 };
+
+function selectionRange(selection: GridSelection): CellRange {
+  return {
+    rowStart: selection.rowStart,
+    rowEnd: selection.rowEnd,
+    columnStart: selection.columnStart,
+    columnEnd: selection.columnEnd,
+  };
+}
+
+function selectionLabel(selection: GridSelection): string {
+  const singleCell =
+    selection.rowStart === selection.rowEnd &&
+    selection.columnStart === selection.columnEnd;
+  if (singleCell) {
+    return `row ${selection.rowStart + 1}, column ${selection.columnStart + 1}`;
+  }
+  return `rows ${selection.rowStart + 1}–${selection.rowEnd + 1}, columns ${selection.columnStart + 1}–${selection.columnEnd + 1}`;
+}
 
 /** Span and delete actions for the single selected grid (Select tool only). */
 export function GridPanel({
@@ -26,12 +52,19 @@ export function GridPanel({
   onSplitColumn,
   onRemoveRow,
   onRemoveColumn,
+  onMergeCells,
+  onUnmergeCells,
   onDeleteGrid,
 }: GridPanelProps) {
   const left = grid.colBoundaries[0];
   const bottom = grid.rowBoundaries[grid.rowBoundaries.length - 1];
   const rowCount = grid.rowBoundaries.length - 1;
   const columnCount = grid.colBoundaries.length - 1;
+  const range = selectionRange(selection);
+  const canSplitRow = selection.rowStart === selection.rowEnd;
+  const canSplitColumn = selection.columnStart === selection.columnEnd;
+  const canRemoveRow = canSplitRow && rowCount >= 2;
+  const canRemoveColumn = canSplitColumn && columnCount >= 2;
 
   return (
     <div
@@ -45,13 +78,32 @@ export function GridPanel({
         event.stopPropagation();
       }}
     >
-      <span className="grid-panel-label">
-        row {selection.rowSpan + 1}, column {selection.columnSpan + 1}
-      </span>
+      <span className="grid-panel-label">{selectionLabel(selection)}</span>
+      <button
+        type="button"
+        className="grid-panel-button"
+        title="Remove the lines inside the selection to form one cell. Unavailable when that would not be a rectangle."
+        disabled={!canMergeCells(grid, range)}
+        data-panel-action="merge-cells"
+        onClick={onMergeCells}
+      >
+        Merge cells
+      </button>
+      <button
+        type="button"
+        className="grid-panel-button"
+        title="Restore the lines inside this merged cell"
+        disabled={!canUnmergeCells(grid, range)}
+        data-panel-action="unmerge-cells"
+        onClick={onUnmergeCells}
+      >
+        Unmerge cells
+      </button>
       <button
         type="button"
         className="grid-panel-button"
         title="Split the selected row at its midpoint"
+        disabled={!canSplitRow}
         data-panel-action="split-row"
         onClick={onSplitRow}
       >
@@ -61,6 +113,7 @@ export function GridPanel({
         type="button"
         className="grid-panel-button"
         title="Split the selected column at its midpoint"
+        disabled={!canSplitColumn}
         data-panel-action="split-column"
         onClick={onSplitColumn}
       >
@@ -69,8 +122,8 @@ export function GridPanel({
       <button
         type="button"
         className="grid-panel-button"
-        title="Remove a row: merges it with a neighbour"
-        disabled={rowCount < 2}
+        title="Delete the selected row across the grid"
+        disabled={!canRemoveRow}
         data-panel-action="remove-row"
         onClick={onRemoveRow}
       >
@@ -79,8 +132,8 @@ export function GridPanel({
       <button
         type="button"
         className="grid-panel-button"
-        title="Remove a column: merges it with a neighbour"
-        disabled={columnCount < 2}
+        title="Delete the selected column across the grid"
+        disabled={!canRemoveColumn}
         data-panel-action="remove-column"
         onClick={onRemoveColumn}
       >

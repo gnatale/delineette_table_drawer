@@ -15,16 +15,20 @@ import {
   clientPointToView,
   cssPixelsToViewPoints,
   HIT_TOLERANCE_CSS_PX,
+  SELECTION_HANDLE_CSS_PX,
 } from "../../pdf/pointer.ts";
 import type { ViewPoint } from "../../pdf/viewSpace.ts";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import {
-  hitTestSegment,
   hitTestSelect,
-  type SegmentHit,
+  spanAtPoint,
   type SelectHit,
 } from "../editor/hitTest.ts";
+import {
+  selectionForCellClick,
+  selectionRangeBetween,
+} from "../editor/gridSelection.ts";
 import type { PageFrameData } from "../document/usePageFrame.ts";
 import {
   clampCreateRect,
@@ -73,6 +77,14 @@ type GestureState =
       startGrid: Grid;
       axis: "column" | "row";
       boundaryIndex: number;
+      scale: number;
+    }
+  | {
+      kind: "selection-range";
+      pointerId: number;
+      gridId: string;
+      anchorRow: number;
+      anchorColumn: number;
       scale: number;
     };
 
@@ -149,14 +161,17 @@ export function usePageOverlay({
     };
   }, []);
 
-  const [pointerHit, setPointerHit] = useState<SelectHit | SegmentHit | null>(
-    null,
-  );
+  const [pointerHit, setPointerHit] = useState<SelectHit | null>(null);
   const [rubberBand, setRubberBand] = useState<Rect | null>(null);
   const [createPointer, setCreatePointer] = useState<ViewPoint | null>(null);
 
   const tolerance = useMemo(
     () => cssPixelsToViewPoints(HIT_TOLERANCE_CSS_PX, scale, frame.userUnit),
+    [frame.userUnit, scale],
+  );
+
+  const handleSize = useMemo(
+    () => cssPixelsToViewPoints(SELECTION_HANDLE_CSS_PX, scale, frame.userUnit),
     [frame.userUnit, scale],
   );
 
@@ -257,17 +272,34 @@ export function usePageOverlay({
         setPointerHit(null);
         return;
       }
-      if (session.tool === "remove-segment") {
-        setPointerHit(
-          hitTestSegment(point, grids, frame.pageIndex, tolerance) ?? null,
-        );
-        return;
-      }
+      const pageSelection =
+        session.selection &&
+        session.editorState.grids.some(
+          (grid) =>
+            grid.id === session.selection!.gridId &&
+            grid.pageIndex === frame.pageIndex,
+        )
+          ? session.selection
+          : null;
       setPointerHit(
-        hitTestSelect(point, grids, frame.pageIndex, tolerance) ?? null,
+        hitTestSelect(
+          point,
+          grids,
+          frame.pageIndex,
+          tolerance,
+          pageSelection,
+          handleSize,
+        ) ?? null,
       );
     },
-    [frame.pageIndex, session.editorState, session.tool, tolerance],
+    [
+      frame.pageIndex,
+      handleSize,
+      session.editorState,
+      session.selection,
+      session.tool,
+      tolerance,
+    ],
   );
 
   /**
@@ -277,12 +309,11 @@ export function usePageOverlay({
    * 1. Non-primary button or Space held — no overlay handling; event bubbles so
    *    `document-scroll` can pan (middle button or Space + primary drag).
    * 2. Canvas not laid out (`point` null) — no-op.
-   * 3. Remove-segment tool, or Select + Shift — segment hit test; toggles removal
-   *    when a segment is hit; does not capture (click only).
-   * 4. Create tool — starts a create gesture and zero-size rubber band; move/up
+   * 3. Create tool — starts a create gesture and zero-size rubber band; move/up
    *    finish the grid (suggest or uniform).
-   * 5. Select tool, no hit — page background click: clears grid selection,
+   * 4. Select tool, no hit — page background click: clears grid selection,
    *    `onPageBackgroundSelect`, releases capture.
+   * 5. Select tool, selection-handle hit — starts range-resize gesture (no undo).
    * 6. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
    * 7. Select tool, interior hit — sets span selection and starts move-grid gesture.
    */
@@ -300,18 +331,6 @@ export function usePageOverlay({
       }
 
       const { grids } = session.editorState;
-
-      if (
-        session.tool === "remove-segment" ||
-        (event.shiftKey && session.tool === "select")
-      ) {
-        event.stopPropagation();
-        const hit = hitTestSegment(point, grids, frame.pageIndex, tolerance);
-        if (hit) {
-          session.onToggleSegment(hit.gridId, hit.ref);
-        }
-        return;
-      }
 
       event.stopPropagation();
       event.preventDefault();
@@ -334,11 +353,45 @@ export function usePageOverlay({
         return;
       }
 
-      const hit = hitTestSelect(point, grids, frame.pageIndex, tolerance);
+      const pageSelection =
+        session.selection &&
+        grids.some(
+          (grid) =>
+            grid.id === session.selection!.gridId &&
+            grid.pageIndex === frame.pageIndex,
+        )
+          ? session.selection
+          : null;
+
+      const hit = hitTestSelect(
+        point,
+        grids,
+        frame.pageIndex,
+        tolerance,
+        pageSelection,
+        handleSize,
+      );
       if (!hit) {
         session.setSelection(null);
         onPageBackgroundSelect?.(frame.pageIndex);
         cancelGesture(event);
+        return;
+      }
+
+      if (hit.kind === "selection-handle") {
+        const selected = session.selection;
+        if (!selected || selected.gridId !== hit.gridId) {
+          cancelGesture(event);
+          return;
+        }
+        gestureRef.current = {
+          kind: "selection-range",
+          pointerId: event.pointerId,
+          gridId: hit.gridId,
+          anchorRow: selected.rowStart,
+          anchorColumn: selected.columnStart,
+          scale,
+        };
         return;
       }
 
@@ -362,13 +415,14 @@ export function usePageOverlay({
       }
 
       if (hit.kind === "interior") {
-        session.setSelection({
-          gridId: hit.gridId,
-          rowSpan: hit.rowSpan,
-          columnSpan: hit.columnSpan,
-        });
         const grid = grids.find((entry) => entry.id === hit.gridId);
-        if (!grid) {
+        if (grid) {
+          session.setSelection(
+            selectionForCellClick(grid, hit.rowSpan, hit.columnSpan),
+          );
+        }
+        const gridForMove = grids.find((entry) => entry.id === hit.gridId);
+        if (!gridForMove) {
           cancelGesture(event);
           return;
         }
@@ -377,7 +431,7 @@ export function usePageOverlay({
           kind: "move",
           pointerId: event.pointerId,
           gridId: hit.gridId,
-          startGrid: grid,
+          startGrid: gridForMove,
           start: point,
           scale,
         };
@@ -393,6 +447,7 @@ export function usePageOverlay({
       scale,
       session,
       spaceHeldRef,
+      handleSize,
       tolerance,
     ],
   );
@@ -425,6 +480,46 @@ export function usePageOverlay({
             point,
             frame.viewWidth,
             frame.viewHeight,
+          ),
+        );
+        return;
+      }
+
+      if (gesture.kind === "selection-range") {
+        if (!point) {
+          return;
+        }
+        const grid = session.editorState.grids.find(
+          (entry) => entry.id === gesture.gridId,
+        );
+        if (!grid) {
+          return;
+        }
+        const span =
+          spanAtPoint(point, grid) ??
+          spanAtPoint(
+            {
+              x: Math.min(
+                Math.max(point.x, grid.colBoundaries[0] + 0.01),
+                grid.colBoundaries[grid.colBoundaries.length - 1] - 0.01,
+              ),
+              y: Math.min(
+                Math.max(point.y, grid.rowBoundaries[0] + 0.01),
+                grid.rowBoundaries[grid.rowBoundaries.length - 1] - 0.01,
+              ),
+            },
+            grid,
+          );
+        if (!span) {
+          return;
+        }
+        session.setSelection(
+          selectionRangeBetween(
+            gesture.gridId,
+            gesture.anchorRow,
+            gesture.anchorColumn,
+            span.rowSpan,
+            span.columnSpan,
           ),
         );
         return;
@@ -489,7 +584,7 @@ export function usePageOverlay({
     setPointerHit(null);
   }, []);
 
-  const { active, removed } = useMemo(
+  const activeSegments = useMemo(
     () =>
       paintSegments(
         session.editorState.grids,
@@ -505,8 +600,9 @@ export function usePageOverlay({
         session.editorState.grids,
         frame.pageIndex,
         session.selection,
+        handleSize,
       ),
-    [frame.pageIndex, session.editorState.grids, session.selection],
+    [frame.pageIndex, handleSize, session.editorState.grids, session.selection],
   );
 
   const pointerHitHighlight = useMemo(
@@ -520,8 +616,8 @@ export function usePageOverlay({
   const cursorClass =
     session.tool === "create"
       ? "page-overlay--create"
-      : session.tool === "remove-segment"
-        ? "page-overlay--remove-segment"
+      : pointerHit?.kind === "selection-handle"
+        ? "page-overlay--selection-handle"
         : "page-overlay--select";
 
   return {
@@ -530,8 +626,7 @@ export function usePageOverlay({
     viewHeight: frame.viewHeight,
     cursorClass,
     stroke,
-    activeSegments: active,
-    removedSegments: removed,
+    activeSegments,
     rubberBand,
     selectionChrome,
     pointerHitHighlight,

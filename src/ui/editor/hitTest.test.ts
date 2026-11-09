@@ -5,7 +5,7 @@ import {
   HIT_TOLERANCE_CSS_PX,
 } from "../../pdf/pointer.ts";
 import type { Grid } from "../../core/types.ts";
-import { hitTestSegment, hitTestSelect } from "./hitTest.ts";
+import { hitTestSelect } from "./hitTest.ts";
 
 const twoByTwo: Grid = {
   id: "g1",
@@ -120,46 +120,24 @@ describe("hitTestSelect", () => {
   });
 });
 
-describe("hitTestSegment", () => {
-  it("returns the closest segment within tolerance", () => {
-    const hit = hitTestSegment({ x: 50, y: 20 }, [twoByTwo], 0, 2);
-    expect(hit).toEqual({
-      kind: "segment",
+describe("selection handle hit test", () => {
+  it("prefers the handle over a boundary at the selection corner", () => {
+    const handleSize = 4;
+    const selection = {
       gridId: "g1",
-      ref: { axis: "vertical", rowIndex: 0, columnIndex: 1 },
-    });
-  });
-
-  it("still hits segments listed in removedSegments", () => {
-    const removed = {
-      axis: "horizontal" as const,
-      rowIndex: 1,
-      columnIndex: 0,
+      rowStart: 0,
+      rowEnd: 0,
+      columnStart: 0,
+      columnEnd: 0,
     };
-    const withRemoval = grid("g1", { removedSegments: [removed] });
-    const hit = hitTestSegment({ x: 25, y: 40 }, [withRemoval], 0, 2);
-    expect(hit?.ref).toEqual(removed);
-  });
-
-  it("prefers a closer segment over a farther one", () => {
-    const hit = hitTestSegment({ x: 49, y: 20 }, [twoByTwo], 0, 2);
-    expect(hit?.ref).toEqual({
-      axis: "vertical",
-      rowIndex: 0,
-      columnIndex: 1,
-    });
-  });
-
-  it("lets a later grid win when segment distances tie", () => {
-    const back = grid("back", {
-      colBoundaries: [0, 50, 100],
-      rowBoundaries: [0, 40, 80],
-    });
-    const front = grid("front", {
-      colBoundaries: [0, 50, 100],
-      rowBoundaries: [0, 40, 80],
-    });
-    const hit = hitTestSegment({ x: 50, y: 20 }, [back, front], 0, 2);
-    expect(hit?.gridId).toBe("front");
+    const hit = hitTestSelect(
+      { x: 50, y: 40 },
+      [twoByTwo],
+      0,
+      2,
+      selection,
+      handleSize,
+    );
+    expect(hit).toEqual({ kind: "selection-handle", gridId: "g1" });
   });
 });

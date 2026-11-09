@@ -169,7 +169,9 @@ test("drags an internal vertical boundary and clamps to the neighbor gap", async
   expect(beforeXs).toEqual([100, 200, 300, 400]);
 
   await page.getByRole("radio", { name: "Select" }).click();
-  await dragInViewSpace(page, 0, { x: 200, y: 300 }, { x: 350, y: 300 });
+  /* y=250 sits on the vertical boundary and off the selection handle at the
+   * bottom-right of the top-left cell (200, 300). */
+  await dragInViewSpace(page, 0, { x: 200, y: 250 }, { x: 350, y: 250 });
 
   const afterXs = verticalLineXs(await readSegmentLines(overlay));
   expect(afterXs[0]).toBeCloseTo(100, 1);
@@ -211,7 +213,7 @@ test("split column and remove column change vertical line count; remove row disa
   expect(verticalAfterRemove).toBe(verticalBefore);
 });
 
-test("remove-segment tool toggles data-removed on a segment", async ({
+test("merge cells removes the interior line and unmerge restores it", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
@@ -222,35 +224,64 @@ test("remove-segment tool toggles data-removed on a segment", async ({
   });
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 
-  await page.getByRole("radio", { name: "Remove segment" }).click();
-  const target = { x: 100, y: 250 };
-  await clickInViewSpace(page, 0, target);
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 150, y: 250 });
+  await dragInViewSpace(page, 0, { x: 198, y: 298 }, { x: 250, y: 250 });
 
   const overlay = pageOverlay(page, 0);
-  await expect
-    .poll(async () => {
-      const lines = await readSegmentLines(overlay);
-      return lines.some(
-        (line) =>
-          line.removed &&
-          Math.abs(line.x1 - target.x) < 0.5 &&
-          Math.abs(line.x2 - target.x) < 0.5,
-      );
-    })
-    .toBe(true);
+  const beforeMerge = activeSegmentCount(await readSegmentLines(overlay));
 
-  await clickInViewSpace(page, 0, target);
+  await page.getByRole("button", { name: "Merge cells", exact: true }).click();
   await expect
-    .poll(async () => {
-      const lines = await readSegmentLines(overlay);
-      return lines.some(
-        (line) =>
-          !line.removed &&
-          Math.abs(line.x1 - target.x) < 0.5 &&
-          Math.abs(line.x2 - target.x) < 0.5,
-      );
-    })
-    .toBe(true);
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay)))
+    .toBe(beforeMerge - 1);
+
+  const interiorX = 200;
+  const linesAfterMerge = await readSegmentLines(overlay);
+  expect(
+    linesAfterMerge.some(
+      (line) =>
+        Math.abs(line.x1 - interiorX) < 0.5 &&
+        Math.abs(line.x2 - interiorX) < 0.5 &&
+        Math.abs(line.y1 - 200) < 0.5,
+    ),
+  ).toBe(false);
+
+  await clickInViewSpace(page, 0, { x: 250, y: 250 });
+  const selectionWidth = await overlay
+    .locator(".page-overlay__selection-cell")
+    .evaluate((el) => Number(el.getAttribute("width")));
+  expect(selectionWidth).toBeGreaterThan(90);
+
+  await page
+    .getByRole("button", { name: "Unmerge cells", exact: true })
+    .click();
+  await expect
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay)))
+    .toBe(beforeMerge);
+});
+
+test("merge cells stays disabled when merging would break the rectangle rule", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "2",
+  });
+  await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
+
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 150, y: 250 });
+  await dragInViewSpace(page, 0, { x: 198, y: 298 }, { x: 250, y: 250 });
+  await page.getByRole("button", { name: "Merge cells", exact: true }).click();
+
+  await clickInViewSpace(page, 0, { x: 250, y: 250 });
+  await dragInViewSpace(page, 0, { x: 298, y: 348 }, { x: 250, y: 350 });
+  await expect(
+    page.getByRole("button", { name: "Merge cells", exact: true }),
+  ).toBeDisabled();
 });
 
 test("primary-button create drag does not scroll; middle-button drag on the page does", async ({

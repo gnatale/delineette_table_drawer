@@ -1,7 +1,9 @@
-export type EditorTool = "select" | "create" | "remove-segment";
+export type EditorTool = "select" | "create";
 
 export type GridSelection = {
   gridId: string;
-  rowSpan: number;
-  columnSpan: number;
+  rowStart: number;
+  rowEnd: number;
+  columnStart: number;
+  columnEnd: number;
 };

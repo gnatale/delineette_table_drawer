@@ -131,11 +131,11 @@ export type SegmentLineCoords = {
   removed: boolean;
 };
 
-/** All grid segment lines drawn on the overlay (view-space coordinates). */
+/** Grid segment lines drawn on the overlay (view-space coordinates). */
 export async function readSegmentLines(
   overlay: Locator,
 ): Promise<SegmentLineCoords[]> {
-  return overlay.locator("line[data-removed]").evaluateAll((nodes) =>
+  return overlay.locator(":scope > line").evaluateAll((nodes) =>
     nodes.map((node) => {
       const el = node as SVGLineElement;
       return {
@@ -143,7 +143,7 @@ export async function readSegmentLines(
         y1: Number(el.getAttribute("y1")),
         x2: Number(el.getAttribute("x2")),
         y2: Number(el.getAttribute("y2")),
-        removed: el.getAttribute("data-removed") === "true",
+        removed: false,
       };
     }),
   );

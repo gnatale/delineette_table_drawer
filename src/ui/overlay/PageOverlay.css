@@ -15,8 +15,8 @@
   cursor: crosshair;
 }
 
-.page-overlay--remove-segment {
-  cursor: pointer;
+.page-overlay--selection-handle {
+  cursor: nwse-resize;
 }
 
 .page-overlay line,
@@ -41,6 +41,13 @@
 .page-overlay__selection-cell {
   fill: rgb(0 102 204 / 12%);
   stroke: none;
+  pointer-events: none;
+}
+
+.page-overlay__selection-handle {
+  fill: #fff;
+  stroke: #0066cc;
+  stroke-width: 1.5px;
   pointer-events: none;
 }
 

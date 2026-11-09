@@ -83,6 +83,8 @@ export function PageFrame({
           onSplitColumn={session.onSplitColumn}
           onRemoveRow={session.onRemoveRow}
           onRemoveColumn={session.onRemoveColumn}
+          onMergeCells={session.onMergeCells}
+          onUnmergeCells={session.onUnmergeCells}
           onDeleteGrid={session.onDeleteGrid}
         />
       ) : null}

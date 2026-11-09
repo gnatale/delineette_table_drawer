@@ -11,7 +11,6 @@ export function PageOverlay({
   cursorClass,
   stroke,
   activeSegments,
-  removedSegments,
   rubberBand,
   selectionChrome,
   pointerHitHighlight,
@@ -37,14 +36,6 @@ export function PageOverlay({
       )}
       {activeSegments.map((segment) => (
         <SegmentLine key={segment.key} segment={segment} stroke={stroke} />
-      ))}
-      {removedSegments.map((segment) => (
-        <SegmentLine
-          key={segment.key}
-          segment={segment}
-          stroke={stroke}
-          dashed
-        />
       ))}
       {selectionChrome && (
         <g data-selection="true" className="page-overlay__selection">
@@ -89,6 +80,22 @@ export function PageOverlay({
               vectorEffect="non-scaling-stroke"
             />
           ))}
+          {selectionChrome.selectionHandle && (
+            <rect
+              className="page-overlay__selection-handle"
+              x={
+                selectionChrome.selectionHandle.x -
+                selectionChrome.selectionHandle.size
+              }
+              y={
+                selectionChrome.selectionHandle.y -
+                selectionChrome.selectionHandle.size
+              }
+              width={selectionChrome.selectionHandle.size}
+              height={selectionChrome.selectionHandle.size}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </g>
       )}
       {pointerHitHighlight && (
@@ -111,20 +118,17 @@ const SELECTED_CELL_STROKE_WIDTH = 2;
 function SegmentLine({
   segment,
   stroke,
-  dashed = false,
 }: {
   segment: {
     x1: number;
     y1: number;
     x2: number;
     y2: number;
-    removed: boolean;
     selectedCellEdge: boolean;
   };
   stroke: { stroke: string; strokeWidth: number };
-  dashed?: boolean;
 }) {
-  const highlight = segment.selectedCellEdge && !dashed;
+  const highlight = segment.selectedCellEdge;
   return (
     <line
       x1={segment.x1}
@@ -137,9 +141,7 @@ function SegmentLine({
           ? Math.max(stroke.strokeWidth, SELECTED_CELL_STROKE_WIDTH)
           : stroke.strokeWidth
       }
-      data-removed={segment.removed ? "true" : "false"}
       data-selected-cell-edge={highlight ? "true" : undefined}
-      strokeDasharray={dashed ? "4 3" : undefined}
       pointerEvents="none"
     />
   );

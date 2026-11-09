@@ -19,9 +19,10 @@ import {
   replacePresent,
   rotatePages,
   setStyle,
+  mergeCells,
   splitColumnSpan,
   splitRowSpan,
-  toggleSegment,
+  unmergeCells,
   undo,
   type CreateGridInput,
   type RotatePageInput,
@@ -34,8 +35,6 @@ import {
   type Grid,
   type GridStyle,
   type History,
-  type SegmentRef,
-  type ToggleSegmentResult,
   type ViewSize,
 } from "../../core/index.ts";
 import { emptyEditorState, replaceGridInState } from "./editorSessionState.ts";
@@ -133,18 +132,6 @@ export function useEditorSession(
     [],
   );
 
-  const applyToggleResult = useCallback(
-    (gridId: string, result: ToggleSegmentResult) => {
-      if (!result.ok) {
-        return;
-      }
-      setHistory((prev) =>
-        commit(prev, replaceGridInState(prev.present, gridId, result.value)),
-      );
-    },
-    [],
-  );
-
   const newGridId = useCallback(() => crypto.randomUUID(), []);
 
   const insertGrid = useCallback((grid: Grid) => {
@@ -154,7 +141,13 @@ export function useEditorSession(
         grids: [...prev.present.grids, grid],
       }),
     );
-    setSelection({ gridId: grid.id, rowSpan: 0, columnSpan: 0 });
+    setSelection({
+      gridId: grid.id,
+      rowStart: 0,
+      rowEnd: 0,
+      columnStart: 0,
+      columnEnd: 0,
+    });
   }, []);
 
   const applyCreateGridResult = useCallback(
@@ -239,17 +232,6 @@ export function useEditorSession(
     [previewGridUpdate],
   );
 
-  const onToggleSegment = useCallback(
-    (gridId: string, ref: SegmentRef) => {
-      const grid = editorState.grids.find((entry) => entry.id === gridId);
-      if (!grid) {
-        return;
-      }
-      applyToggleResult(gridId, toggleSegment(grid, ref));
-    },
-    [applyToggleResult, editorState.grids],
-  );
-
   const runSpanOp = useCallback(
     (axis: "row" | "column", op: "split" | "remove") => {
       if (!effectiveSelection) {
@@ -262,10 +244,18 @@ export function useEditorSession(
         return;
       }
 
+      const singleSpanOnAxis =
+        axis === "row"
+          ? effectiveSelection.rowStart === effectiveSelection.rowEnd
+          : effectiveSelection.columnStart === effectiveSelection.columnEnd;
+      if (!singleSpanOnAxis) {
+        return;
+      }
+
       const spanIndex =
         axis === "row"
-          ? effectiveSelection.rowSpan
-          : effectiveSelection.columnSpan;
+          ? effectiveSelection.rowStart
+          : effectiveSelection.columnStart;
 
       let result;
       if (op === "split") {
@@ -310,6 +300,69 @@ export function useEditorSession(
     () => runSpanOp("column", "remove"),
     [runSpanOp],
   );
+
+  const onMergeCells = useCallback(() => {
+    if (!effectiveSelection) {
+      return;
+    }
+    const grid = editorState.grids.find(
+      (entry) => entry.id === effectiveSelection.gridId,
+    );
+    if (!grid) {
+      return;
+    }
+    const result = mergeCells(grid, {
+      rowStart: effectiveSelection.rowStart,
+      rowEnd: effectiveSelection.rowEnd,
+      columnStart: effectiveSelection.columnStart,
+      columnEnd: effectiveSelection.columnEnd,
+    });
+    if (!result.ok) {
+      return;
+    }
+    setHistory((prev) =>
+      commit(
+        prev,
+        replaceGridInState(
+          prev.present,
+          effectiveSelection.gridId,
+          result.value,
+        ),
+      ),
+    );
+    setSelection({ gridId: effectiveSelection.gridId, ...result.range });
+  }, [editorState.grids, effectiveSelection]);
+
+  const onUnmergeCells = useCallback(() => {
+    if (!effectiveSelection) {
+      return;
+    }
+    const grid = editorState.grids.find(
+      (entry) => entry.id === effectiveSelection.gridId,
+    );
+    if (!grid) {
+      return;
+    }
+    const result = unmergeCells(grid, {
+      rowStart: effectiveSelection.rowStart,
+      rowEnd: effectiveSelection.rowEnd,
+      columnStart: effectiveSelection.columnStart,
+      columnEnd: effectiveSelection.columnEnd,
+    });
+    if (!result.ok) {
+      return;
+    }
+    setHistory((prev) =>
+      commit(
+        prev,
+        replaceGridInState(
+          prev.present,
+          effectiveSelection.gridId,
+          result.value,
+        ),
+      ),
+    );
+  }, [editorState.grids, effectiveSelection]);
 
   const onDeleteGrid = useCallback(() => {
     if (!effectiveSelection) {
@@ -406,11 +459,12 @@ export function useEditorSession(
     onMoveGrid,
     onNudgeGrid,
     onDragBoundary,
-    onToggleSegment,
     onSplitRow,
     onSplitColumn,
     onRemoveRow,
     onRemoveColumn,
+    onMergeCells,
+    onUnmergeCells,
     onDeleteGrid,
     onUndo,
     onRotatePages,

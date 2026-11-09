@@ -64,6 +64,21 @@ export {
   type RemoveSpanResult,
 } from "./removeSpan.ts";
 export {
+  canMergeCells,
+  canUnmergeCells,
+  singleCellRangeFromSpan,
+  cellRangesEqual,
+  interiorSegmentRefs,
+  mergeCells,
+  mergedGroupAt,
+  unmergeCells,
+  type CellRange,
+  type MergeCellsFailure,
+  type MergeCellsResult,
+  type UnmergeCellsFailure,
+  type UnmergeCellsResult,
+} from "./mergeCells.ts";
+export {
   rotatePages,
   type RotatePageInput,
   type RotatePagesAction,

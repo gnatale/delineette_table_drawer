@@ -1,6 +1,6 @@
-import { enumerateSegments } from "../../core/segments.ts";
-import type { Grid, SegmentRef } from "../../core/types.ts";
+import type { Grid } from "../../core/types.ts";
 import type { ViewPoint } from "../../pdf/viewSpace.ts";
+import type { GridSelection } from "./editorSessionTypes.ts";
 
 export type BoundaryHit = {
   kind: "boundary";
@@ -16,43 +16,14 @@ export type InteriorHit = {
   columnSpan: number;
 };
 
-export type SegmentHit = {
-  kind: "segment";
+export type SelectionHandleHit = {
+  kind: "selection-handle";
   gridId: string;
-  ref: SegmentRef;
 };
 
-export type SelectHit = BoundaryHit | InteriorHit;
+export type SelectHit = BoundaryHit | InteriorHit | SelectionHandleHit;
 
 type Scored<T> = { hit: T; distance: number; gridIndex: number };
-
-/** Euclidean distance from a point to a finite line segment. */
-function distancePointToSegment(
-  point: ViewPoint,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-): number {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const lengthSq = dx * dx + dy * dy;
-  if (lengthSq === 0) {
-    return Math.hypot(point.x - x1, point.y - y1);
-  }
-  /* This formula calculates the projection of the view point onto the 
-  line where the segment is located as a fraction of the segment's length (t). 
-  It can be derived by considering the scalar product between the vector 
-  from the segment's start to the view point and the segment's unit vector. 
-  */
-  let t = ((point.x - x1) * dx + (point.y - y1) * dy) / lengthSq;
-  /* Clamp the projection to the segment's endpoints. */
-  t = Math.max(0, Math.min(1, t));
-  /* Calculate the closest point on the segment. */
-  const closestX = x1 + t * dx;
-  const closestY = y1 + t * dy;
-  return Math.hypot(point.x - closestX, point.y - closestY);
-}
 
 function gridsOnPage(grids: Grid[], pageIndex: number): Grid[] {
   return grids.filter((grid) => grid.pageIndex === pageIndex);
@@ -224,8 +195,44 @@ function preferInterior(
   return candidate.gridIndex > current.gridIndex;
 }
 
+/** Span under a pointer when it lies inside the grid outer bbox. */
+export function spanAtPoint(
+  point: ViewPoint,
+  grid: Grid,
+): { rowSpan: number; columnSpan: number } | null {
+  if (!isStrictlyInsideOuterBbox(point, grid)) {
+    return null;
+  }
+  const rowSpan = spanIndexAt(point.y, grid.rowBoundaries);
+  const columnSpan = spanIndexAt(point.x, grid.colBoundaries);
+  if (rowSpan === null || columnSpan === null) {
+    return null;
+  }
+  return { rowSpan, columnSpan };
+}
+
+function hitTestSelectionHandle(
+  point: ViewPoint,
+  grid: Grid,
+  selection: GridSelection,
+  handleSize: number,
+): boolean {
+  if (selection.gridId !== grid.id) {
+    return false;
+  }
+  const xCorner = grid.colBoundaries[selection.columnEnd + 1];
+  const yCorner = grid.rowBoundaries[selection.rowEnd + 1];
+  const outward = handleSize * 0.25;
+  return (
+    point.x >= xCorner - handleSize &&
+    point.x <= xCorner + outward &&
+    point.y >= yCorner - handleSize &&
+    point.y <= yCorner + outward
+  );
+}
+
 /**
- * Select-tool hit test: full row/column boundaries before cell interior.
+ * Select-tool hit test: selection handle, then boundaries, then cell interior.
  * `tolerance` is in view-space points (e.g. from `cssPixelsToViewPoints`).
  */
 export function hitTestSelect(
@@ -233,8 +240,17 @@ export function hitTestSelect(
   grids: Grid[],
   pageIndex: number,
   tolerance: number,
+  selection: GridSelection | null = null,
+  handleSize = 0,
 ): SelectHit | null {
   const pageGrids = gridsOnPage(grids, pageIndex);
+
+  if (selection && handleSize > 0) {
+    const grid = pageGrids.find((entry) => entry.id === selection.gridId);
+    if (grid && hitTestSelectionHandle(point, grid, selection, handleSize)) {
+      return { kind: "selection-handle", gridId: grid.id };
+    }
+  }
 
   let bestBoundary: Scored<BoundaryHit> | null = null;
   for (let gridIndex = 0; gridIndex < pageGrids.length; gridIndex++) {
@@ -260,48 +276,4 @@ export function hitTestSelect(
     }
   }
   return bestInterior?.hit ?? null;
-}
-
-/**
- * Closest grid segment on the page, including removed segments so they can
- * be restored. Later grids win distance ties.
- */
-export function hitTestSegment(
-  point: ViewPoint,
-  grids: Grid[],
-  pageIndex: number,
-  tolerance: number,
-): SegmentHit | null {
-  const pageGrids = gridsOnPage(grids, pageIndex);
-  let best: Scored<SegmentHit> | null = null;
-
-  for (let gridIndex = 0; gridIndex < pageGrids.length; gridIndex++) {
-    const grid = pageGrids[gridIndex];
-    for (const segment of enumerateSegments(grid)) {
-      const distance = distancePointToSegment(
-        point,
-        segment.x1,
-        segment.y1,
-        segment.x2,
-        segment.y2,
-      );
-      if (distance > tolerance) {
-        continue;
-      }
-      const candidate: Scored<SegmentHit> = {
-        hit: {
-          kind: "segment",
-          gridId: grid.id,
-          ref: segment.ref,
-        },
-        distance,
-        gridIndex,
-      };
-      if (preferCandidate(candidate, best)) {
-        best = candidate;
-      }
-    }
-  }
-
-  return best?.hit ?? null;
 }

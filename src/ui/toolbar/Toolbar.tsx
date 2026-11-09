@@ -1,6 +1,5 @@
 import { useRef, type ChangeEvent } from "react";
 import {
-  Eraser,
   FileDown,
   FolderInput,
   FolderOpen,
@@ -40,12 +39,6 @@ const TOOLS: {
     label: "Create grid",
     title: "Drag a table bounding box to create a grid",
     icon: Table2,
-  },
-  {
-    mode: "remove-segment",
-    label: "Remove segment",
-    title: "Click a line to hide it; shift-click a hidden line to restore it",
-    icon: Eraser,
   },
 ];
 

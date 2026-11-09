@@ -376,12 +376,12 @@ At least one row and one column must remain.
 
 **Remove row span `s`:** Symmetric on `rowIndex`. Delete `rowBoundaries[s+1]` without changing other y values. Drop horizontal removed-segments on the deleted line (`rowIndex === s+1`) and vertical removed-segments on the removed span (`rowIndex === s`), then decrement `rowIndex` by 1 wherever `rowIndex > s`.
 
-### 6.7 Merged cells (segment remove / restore)
+### 6.7 Merged cells (rectangular merge)
 
-- **Remove segment:** Add `SegmentRef` to `removedSegments` (toggle off one horizontal or vertical piece, including outer border segments).
-- **Restore segment:** Remove matching ref from `removedSegments`.
+- **Merge cells:** For a rectangular multi-cell selection, append each **interior** `SegmentRef` to `removedSegments`. Fails when the range is a single cell or when the result would not be one solid rectangle (no L-shaped merged regions).
+- **Unmerge cells:** For a merged rectangular group, remove that rectangle’s interior refs from `removedSegments`.
 
-There is no separate “merge metadata” structure. Merged appearance is entirely “which segments are absent.” Export draws only non-removed segments.
+There is no separate “merge metadata” structure. Merged appearance is entirely “which interior segments are absent.” The editor does not draw removed segments; export draws only non-removed segments.
 
 ### 6.8 Delete grid
 
@@ -410,24 +410,24 @@ Does not modify `sourcePdfBytes`. Triggers re-render of affected pages only. One
 
 ### 7.1 Layout
 
-- **Toolbar:** Open PDF, save project, load project, export PDF, undo; tool mode (select / create grid / remove segment); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); **page rotation** (CW / CCW / reset) applying to the current page selection. Rotation removes grids on each page whose effective rotation changes (§6.9).
+- **Toolbar:** Open PDF, save project, load project, export PDF, undo; tool mode (select / create grid); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); **page rotation** (CW / CCW / reset) applying to the current page selection. Rotation removes grids on each page whose effective rotation changes (§6.9).
 - **Main area:** Vertically stacked pages (or virtualized list for large documents). Each page: canvas (pdf.js) + SVG overlay aligned to the same viewport transform (`effectiveRotate`).
 - **Sidebar (optional):** Page thumbnails with multi-select, rotation indicator when corrected, list of grids on current page, warnings (e.g. grids on missing pages after reload).
 
 ### 7.2 Tools
 
-| Tool               | Behavior                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| Select             | Click grid to select; drag interior to move; drag boundary to resize spans               |
-| Create grid        | Drag table bbox; suggest boundaries from text (§6.2) or uniform rows/columns if fallback |
-| Remove segment     | Click segment to toggle removal (shift-click or second tool mode to restore)             |
-| Add/remove row/col | Context menu or panel actions on selected grid                                           |
+| Tool               | Behavior                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Select             | Click a cell (or merged group); drag the bottom-right grip to set a rectangular range; drag interior to move; drag boundary to resize spans |
+| Create grid        | Drag table bbox; suggest boundaries from text (§6.2) or uniform rows/columns if fallback                                                    |
+| Merge / unmerge    | Grid panel actions on a rectangular cell selection (§6.7)                                                                                   |
+| Add/remove row/col | Grid panel actions on a single-row or single-column selection within the grid                                                               |
 
 ### 7.3 Feedback
 
 - Hover highlight on segments and boundaries.
 - Selected grid: bounding box + handles (not exported).
-- Visual distinction for removed segments (e.g. dashed or hidden in “preview export” mode — product choice in UI plan).
+- Removed interior segments are not drawn in the editor; merged groups highlight as one rectangle.
 
 ---
 

@@ -12,6 +12,9 @@ import {
 /** Max pointer distance from a grid line (CSS px) that still counts as a hit. */
 export const HIT_TOLERANCE_CSS_PX = 6;
 
+/** Selection range resize grip on the bottom-right of the highlighted cells. */
+export const SELECTION_HANDLE_CSS_PX = 8;
+
 /** Client size of the page canvas element (CSS px). These sizes can be slightly different
  * from the viewport size because we floored the canvas width/height to integers.
  */

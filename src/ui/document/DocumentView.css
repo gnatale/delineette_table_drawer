@@ -35,14 +35,12 @@
 
 .page-stack {
   position: relative;
-  width: 100%;
   box-sizing: border-box;
+  min-width: 100%;
 }
 
 .page-wrapper {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
   line-height: 0;
 }
 

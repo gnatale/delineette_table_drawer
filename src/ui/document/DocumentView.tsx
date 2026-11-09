@@ -192,7 +192,7 @@ export function DocumentView({
         <div
           ref={pageStackRef}
           className="page-stack"
-          style={{ height: layout.stackHeight }}
+          style={{ height: layout.stackHeight, width: layout.contentWidth }}
         >
           {mountedPages.map(({ page, entry }) => {
             const rotationOffset = (pageRotationOffsets[entry.pageIndex] ??
@@ -204,6 +204,7 @@ export function DocumentView({
                 scale={scale}
                 rotationOffset={rotationOffset}
                 layoutTop={entry.top}
+                layoutWidth={entry.width}
                 document={document}
                 session={editorSession}
                 textBoxCache={textBoxCache}

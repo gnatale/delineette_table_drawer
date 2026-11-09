@@ -40,7 +40,9 @@ export function effectiveRotationForPage(
 
 /**
  * Builds absolute positions for every page in the stack. `top` is relative to
- * the inner content box (below top padding). Total height includes padding and gaps.
+ * the inner content box (below top padding). Total height includes padding and
+ * gaps. `contentWidth` is the widest page; the stack uses it as its width and
+ * stretches to the viewport when the pages are narrower.
  */
 export function buildPageStackLayout(
   pages: PDFPageProxy[],

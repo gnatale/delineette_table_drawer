@@ -46,6 +46,13 @@ describe("pageStackLayout", () => {
         200 +
         PAGE_STACK_PADDING_PX,
     );
+    expect(layout.contentWidth).toBe(100);
+  });
+
+  it("contentWidth is the widest page after scale", () => {
+    const pages = [mockPage(1, 100, 50), mockPage(2, 140, 50)];
+    const layout = buildPageStackLayout(pages, 2, [0, 0]);
+    expect(layout.contentWidth).toBe(280);
   });
 
   it("swaps css size when effective rotation is 90°", () => {
@@ -53,6 +60,7 @@ describe("pageStackLayout", () => {
     const layout = buildPageStackLayout([page], 1, [90]);
     expect(layout.entries[0]!.width).toBe(792);
     expect(layout.entries[0]!.height).toBe(612);
+    expect(layout.contentWidth).toBe(792);
   });
 
   it("visiblePageRange includes overscan", () => {

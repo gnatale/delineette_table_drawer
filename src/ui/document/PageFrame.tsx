@@ -15,6 +15,7 @@ type PageFrameProps = {
   scale: number;
   rotationOffset: QuarterTurn;
   layoutTop: number;
+  layoutWidth: number;
   document: PDFDocumentProxy | null;
   session: EditorSession;
   textBoxCache: TextBoxCache;
@@ -28,6 +29,7 @@ export function PageFrame({
   scale,
   rotationOffset,
   layoutTop,
+  layoutWidth,
   document,
   session,
   textBoxCache,
@@ -59,7 +61,11 @@ export function PageFrame({
     <div
       className="page-wrapper"
       data-page-wrapper={page.pageNumber}
-      style={{ top: layoutTop }}
+      style={{
+        top: layoutTop,
+        width: layoutWidth,
+        left: `calc((100% - ${layoutWidth}px) / 2)`,
+      }}
     >
       {rotationOffset !== 0 ? (
         <span

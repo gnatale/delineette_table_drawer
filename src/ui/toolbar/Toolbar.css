@@ -39,6 +39,21 @@
   cursor: not-allowed;
 }
 
+.toolbar-button--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.toolbar-button--with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .toolbar-file-input {
   display: none;
 }

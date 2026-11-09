@@ -1,21 +1,51 @@
 import { useRef, type ChangeEvent } from "react";
+import {
+  Eraser,
+  FileDown,
+  FolderInput,
+  FolderOpen,
+  MousePointer2,
+  RefreshCw,
+  RotateCcw,
+  RotateCw,
+  Save,
+  Table2,
+  Undo2,
+  UnfoldHorizontal,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 
 import type { GridStyle } from "../../core/types.ts";
 import type { EditorTool } from "../editor/useEditorSession.ts";
 import { formatZoomPercent } from "../shared/zoom.ts";
 import "./Toolbar.css";
 
-const TOOLS: { mode: EditorTool; label: string; title: string }[] = [
-  { mode: "select", label: "Select", title: "Select, move and resize grids" },
+const TOOLBAR_ICON_SIZE = 16;
+
+const TOOLS: {
+  mode: EditorTool;
+  label: string;
+  title: string;
+  icon: typeof MousePointer2;
+}[] = [
+  {
+    mode: "select",
+    label: "Select",
+    title: "Select, move and resize grids",
+    icon: MousePointer2,
+  },
   {
     mode: "create",
     label: "Create grid",
     title: "Drag a table bounding box to create a grid",
+    icon: Table2,
   },
   {
     mode: "remove-segment",
     label: "Remove segment",
     title: "Click a line to hide it; shift-click a hidden line to restore it",
+    icon: Eraser,
   },
 ];
 
@@ -119,34 +149,43 @@ export function Toolbar({
     <header className="toolbar">
       <h1 className="toolbar-title">Delineette - PDF Table Grid Drawer</h1>
       <div className="toolbar-actions">
-        <button type="button" className="toolbar-button" onClick={onPickFile}>
-          Open PDF
+        <button
+          type="button"
+          className="toolbar-button toolbar-button--icon"
+          aria-label="Open PDF"
+          title="Open PDF"
+          onClick={onPickFile}
+        >
+          <FolderOpen aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           aria-label="Load project"
+          title="Load project"
           onClick={onPickProject}
         >
-          Load project
+          <FolderInput aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           aria-label="Save project"
+          title="Save project"
           disabled={editorDisabled || isSavingProject}
           onClick={onSaveProject}
         >
-          Save project
+          <Save aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           aria-label="Export PDF"
+          title="Export PDF"
           disabled={editorDisabled || isExporting}
           onClick={onExportPdf}
         >
-          Export PDF
+          <FileDown aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <input
           ref={fileInputRef}
@@ -166,69 +205,76 @@ export function Toolbar({
         <span className="toolbar-separator" aria-hidden="true" />
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           onClick={onZoomOut}
           aria-label="Zoom out"
+          title="Zoom out"
         >
-          −
+          <ZoomOut aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           onClick={onZoomIn}
           aria-label="Zoom in"
+          title="Zoom in"
         >
-          +
+          <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           onClick={onFitWidth}
           disabled={!documentOpen}
+          aria-label="Fit width"
+          title="Fit width"
         >
-          Fit width
+          <UnfoldHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <span className="toolbar-separator" aria-hidden="true" />
         <button
           type="button"
-          className="toolbar-button"
+          className="toolbar-button toolbar-button--icon"
           aria-label="Undo"
           title="Undo (⌘Z)"
           disabled={editorDisabled || !canUndo}
           onClick={onUndo}
           data-undo=""
         >
-          Undo
+          <Undo2 aria-hidden size={TOOLBAR_ICON_SIZE} />
         </button>
         <span className="toolbar-separator" aria-hidden="true" />
         <div className="toolbar-group" role="group" aria-label="Page rotation">
           <button
             type="button"
-            className="toolbar-button"
+            className="toolbar-button toolbar-button--icon"
             aria-label="Rotate 90 degrees clockwise"
+            title="Rotate 90 degrees clockwise"
             disabled={!rotationEnabled}
             onClick={onRotateCw}
           >
-            Rotate CW
+            <RotateCw aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
           <button
             type="button"
-            className="toolbar-button"
+            className="toolbar-button toolbar-button--icon"
             aria-label="Rotate 90 degrees counter-clockwise"
+            title="Rotate 90 degrees counter-clockwise"
             disabled={!rotationEnabled}
             onClick={onRotateCcw}
           >
-            Rotate CCW
+            <RotateCcw aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
           <button
             type="button"
-            className="toolbar-button"
+            className="toolbar-button toolbar-button--icon"
             aria-label="Reset rotation"
+            title="Reset rotation"
             disabled={!rotationEnabled}
             onClick={onResetRotation}
           >
-            Reset rotation
+            <RefreshCw aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
         </div>
         <span className="toolbar-separator" aria-hidden="true" />
@@ -237,18 +283,19 @@ export function Toolbar({
           role="radiogroup"
           aria-label="Editing tool"
         >
-          {TOOLS.map(({ mode, label, title }) => (
+          {TOOLS.map(({ mode, label, title, icon: ToolIcon }) => (
             <button
               key={mode}
               type="button"
               role="radio"
               aria-checked={tool === mode}
               title={title}
-              className={`toolbar-button${tool === mode ? " toolbar-button--active" : ""}`}
+              className={`toolbar-button toolbar-button--with-icon${tool === mode ? " toolbar-button--active" : ""}`}
               onClick={() => onToolChange(mode)}
               disabled={editorDisabled}
               data-tool={mode}
             >
+              <ToolIcon aria-hidden size={TOOLBAR_ICON_SIZE} />
               {label}
             </button>
           ))}

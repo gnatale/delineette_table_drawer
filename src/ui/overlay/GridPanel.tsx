@@ -1,6 +1,10 @@
+import { Trash2 } from "lucide-react";
+
 import type { Grid, ViewSize } from "../../core/types.ts";
 import type { GridSelection } from "../editor/editorSessionTypes.ts";
 import "./GridPanel.css";
+
+const GRID_PANEL_ICON_SIZE = 14;
 
 type GridPanelProps = {
   grid: Grid;
@@ -84,11 +88,13 @@ export function GridPanel({
       </button>
       <button
         type="button"
-        className="grid-panel-button grid-panel-button--danger"
+        className="grid-panel-button grid-panel-button--danger grid-panel-button--icon"
+        aria-label="Delete grid"
+        title="Delete grid"
         data-panel-action="delete-grid"
         onClick={onDeleteGrid}
       >
-        Delete grid
+        <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
       </button>
     </div>
   );

@@ -44,3 +44,12 @@
   color: #8b0000;
   border-color: #c08080;
 }
+
+.grid-panel-button--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+}

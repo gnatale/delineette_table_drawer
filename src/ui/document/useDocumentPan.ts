@@ -16,40 +16,46 @@ import {
 } from "./panGesture.ts";
 
 export function useDocumentPan(scrollRef: RefObject<HTMLDivElement | null>) {
-  /** True while Space is held, which arms click-drag panning.
-   * NOTE: on my Mac / Firefox, pressing Space and releasing opens
-   * again the dialog to open a file. TO BE REVIEWED.
-   */
+  /** True while Space is held, which arms click-drag panning. */
   const spaceHeldRef = useRef(false);
   const panRef = useRef<PanSession | null>(null);
   const [isPanning, setIsPanning] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === "Space" && !event.repeat) {
-        if (isTextEntryTarget(event.target)) {
-          return;
-        }
-        event.preventDefault();
+      if (event.code !== "Space") {
+        return;
+      }
+      if (isTextEntryTarget(event.target)) {
+        return;
+      }
+      /* capture, including repeats: a focused button activates on Space keyup */
+      event.preventDefault();
+      if (!event.repeat) {
         spaceHeldRef.current = true;
       }
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space") {
-        spaceHeldRef.current = false;
-        /* if no pan is underway, we stop the panning */
-        if (!panRef.current) {
-          setIsPanning(false);
-        }
+      if (event.code !== "Space") {
+        return;
+      }
+      if (isTextEntryTarget(event.target)) {
+        return;
+      }
+      event.preventDefault();
+      spaceHeldRef.current = false;
+      /* if no pan is underway, we stop the panning */
+      if (!panRef.current) {
+        setIsPanning(false);
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
     };
   }, []);
 

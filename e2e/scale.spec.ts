@@ -14,6 +14,35 @@ test("rotation controls disabled before a PDF is open", async ({ page }) => {
   ).toBeDisabled();
 });
 
+test("releasing Space after pan does not re-trigger zoom on the focused button", async ({
+  page,
+}) => {
+  await openPdfFixture(page, "test-fixtures/multipage-blank.pdf");
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  const zoomLabel = page.locator(".toolbar-zoom-label");
+  const zoomAfterClick = await zoomLabel.textContent();
+
+  let fileChooserOpened = false;
+  page.on("filechooser", () => {
+    fileChooserOpened = true;
+  });
+
+  await page.keyboard.down("Space");
+  await page.keyboard.down("Space");
+
+  const scroll = page.locator(".document-scroll");
+  const box = await scroll.boundingBox();
+  if (!box) {
+    throw new Error("missing document scroll");
+  }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+  await page.keyboard.up("Space");
+
+  await expect(zoomLabel).toHaveText(zoomAfterClick ?? "");
+  expect(fileChooserOpened).toBe(false);
+});
+
 test("a page wider than the viewport can scroll to both horizontal edges", async ({
   page,
 }) => {

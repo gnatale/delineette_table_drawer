@@ -1,5 +1,25 @@
-.grid-panel {
+/* pointer-events: none so overlay hit-testing keeps working under the grid */
+.grid-panel-anchor {
   position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.grid-panel-anchor__spacer {
+  flex: 1;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.grid-panel {
+  position: sticky;
+  /* content width so the chip can slide inside the anchor on both axes */
+  align-self: flex-start;
+  bottom: 6px;
+  left: 6px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -12,6 +32,7 @@
   box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
   line-height: normal;
   white-space: nowrap;
+  pointer-events: auto;
 }
 
 .grid-panel-label {

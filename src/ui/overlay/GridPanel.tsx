@@ -7,6 +7,7 @@ import {
 } from "../../core/index.ts";
 import type { Grid, ViewSize } from "../../core/types.ts";
 import type { GridSelection } from "../editor/editorSessionTypes.ts";
+import { useGridPanelAnchor } from "./useGridPanelAnchor.ts";
 import "./GridPanel.css";
 
 const GRID_PANEL_ICON_SIZE = 14;
@@ -56,8 +57,6 @@ export function GridPanel({
   onUnmergeCells,
   onDeleteGrid,
 }: GridPanelProps) {
-  const left = grid.colBoundaries[0];
-  const bottom = grid.rowBoundaries[grid.rowBoundaries.length - 1];
   const rowCount = grid.rowBoundaries.length - 1;
   const columnCount = grid.colBoundaries.length - 1;
   const range = selectionRange(selection);
@@ -66,89 +65,96 @@ export function GridPanel({
   const canRemoveRow = canSplitRow && rowCount >= 2;
   const canRemoveColumn = canSplitColumn && columnCount >= 2;
 
+  const label = selectionLabel(selection);
+  const { panelRef, anchorStyle } = useGridPanelAnchor(grid, viewSize, label);
+
   return (
     <div
-      className="grid-panel"
-      style={{
-        left: `${(left / viewSize.viewWidth) * 100}%`,
-        top: `${(bottom / viewSize.viewHeight) * 100}%`,
-      }}
-      data-grid-panel={grid.id}
-      onPointerDown={(event) => {
-        event.stopPropagation();
-      }}
+      className="grid-panel-anchor"
+      style={anchorStyle}
+      data-grid-panel-anchor={grid.id}
     >
-      <span className="grid-panel-label">{selectionLabel(selection)}</span>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Remove the lines inside the selection to form one cell. Unavailable when that would not be a rectangle."
-        disabled={!canMergeCells(grid, range)}
-        data-panel-action="merge-cells"
-        onClick={onMergeCells}
+      <div className="grid-panel-anchor__spacer" aria-hidden />
+      <div
+        ref={panelRef}
+        className="grid-panel"
+        data-grid-panel={grid.id}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+        }}
       >
-        Merge cells
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Restore the lines inside this merged cell"
-        disabled={!canUnmergeCells(grid, range)}
-        data-panel-action="unmerge-cells"
-        onClick={onUnmergeCells}
-      >
-        Unmerge cells
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Split the selected row at its midpoint"
-        disabled={!canSplitRow}
-        data-panel-action="split-row"
-        onClick={onSplitRow}
-      >
-        Split row
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Split the selected column at its midpoint"
-        disabled={!canSplitColumn}
-        data-panel-action="split-column"
-        onClick={onSplitColumn}
-      >
-        Split column
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Delete the selected row across the grid"
-        disabled={!canRemoveRow}
-        data-panel-action="remove-row"
-        onClick={onRemoveRow}
-      >
-        Remove row
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button"
-        title="Delete the selected column across the grid"
-        disabled={!canRemoveColumn}
-        data-panel-action="remove-column"
-        onClick={onRemoveColumn}
-      >
-        Remove column
-      </button>
-      <button
-        type="button"
-        className="grid-panel-button grid-panel-button--danger grid-panel-button--icon"
-        aria-label="Delete grid"
-        title="Delete grid"
-        data-panel-action="delete-grid"
-        onClick={onDeleteGrid}
-      >
-        <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
-      </button>
+        <span className="grid-panel-label">{label}</span>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Remove the lines inside the selection to form one cell. Unavailable when that would not be a rectangle."
+          disabled={!canMergeCells(grid, range)}
+          data-panel-action="merge-cells"
+          onClick={onMergeCells}
+        >
+          Merge cells
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Restore the lines inside this merged cell"
+          disabled={!canUnmergeCells(grid, range)}
+          data-panel-action="unmerge-cells"
+          onClick={onUnmergeCells}
+        >
+          Unmerge cells
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Split the selected row at its midpoint"
+          disabled={!canSplitRow}
+          data-panel-action="split-row"
+          onClick={onSplitRow}
+        >
+          Split row
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Split the selected column at its midpoint"
+          disabled={!canSplitColumn}
+          data-panel-action="split-column"
+          onClick={onSplitColumn}
+        >
+          Split column
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Delete the selected row across the grid"
+          disabled={!canRemoveRow}
+          data-panel-action="remove-row"
+          onClick={onRemoveRow}
+        >
+          Remove row
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Delete the selected column across the grid"
+          disabled={!canRemoveColumn}
+          data-panel-action="remove-column"
+          onClick={onRemoveColumn}
+        >
+          Remove column
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button grid-panel-button--danger grid-panel-button--icon"
+          aria-label="Delete grid"
+          title="Delete grid"
+          data-panel-action="delete-grid"
+          onClick={onDeleteGrid}
+        >
+          <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </button>
+      </div>
     </div>
   );
 }

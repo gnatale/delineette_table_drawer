@@ -16,6 +16,7 @@ import {
   readSegmentLines,
   readViewBox,
   verticalLineXs,
+  viewPointToClient,
 } from "./overlay.ts";
 
 /* Run scenarios in file order; skip the rest if one fails (each test still
@@ -489,4 +490,110 @@ test("rotate-90 fixture uses a 792×612 view box and keeps segments inside it", 
       expect(y).toBeLessThanOrEqual(view.viewHeight);
     }
   }
+});
+
+test("sticky grid panel stays in the viewport for a tall table", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 400 });
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "4",
+    columns: "3",
+  });
+  const gridTopLeft = { x: 60, y: 50 };
+  const gridBottomRight = { x: 540, y: 720 };
+  await dragInViewSpace(page, 0, gridTopLeft, gridBottomRight);
+
+  await page.getByRole("radio", { name: "Select" }).click();
+  const panel = page.locator("[data-grid-panel]");
+  await expect(panel).toBeVisible();
+
+  const scroll = page.locator(".document-scroll");
+  await scroll.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+
+  const scrollBox = await scroll.boundingBox();
+  const panelBox = await panel.boundingBox();
+  expect(scrollBox).not.toBeNull();
+  expect(panelBox).not.toBeNull();
+
+  const inset = 4;
+  expect(panelBox!.y).toBeGreaterThanOrEqual(scrollBox!.y - inset);
+  expect(panelBox!.y + panelBox!.height).toBeLessThanOrEqual(
+    scrollBox!.y + scrollBox!.height + inset,
+  );
+
+  await scroll.evaluate((el) => {
+    el.scrollTop = el.scrollHeight - el.clientHeight;
+  });
+
+  const overlay = pageOverlay(page, 0);
+  const overlayBox = await overlay.boundingBox();
+  expect(overlayBox).not.toBeNull();
+  const view = await readViewBox(overlay);
+  const gridBottomClient = viewPointToClient(overlayBox!, view, {
+    x: gridTopLeft.x,
+    y: gridBottomRight.y,
+  });
+
+  const panelAtRest = await panel.boundingBox();
+  expect(panelAtRest!.y).toBeGreaterThanOrEqual(gridBottomClient.y + 4);
+  expect(panelAtRest!.y).toBeLessThanOrEqual(gridBottomClient.y + 24);
+});
+
+test("sticky grid panel stays in the viewport when the page is scrolled right", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 520, height: 700 });
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "3",
+  });
+  await dragInViewSpace(page, 0, { x: 40, y: 80 }, { x: 560, y: 280 });
+  await page.getByRole("radio", { name: "Select" }).click();
+
+  const scroll = page.locator(".document-scroll");
+  const zoomIn = page.getByRole("button", { name: "Zoom in" });
+  for (let i = 0; i < 8; i += 1) {
+    const overflows = await scroll.evaluate((el) => {
+      const pageEl = el.querySelector("[data-page-wrapper='1']");
+      return (
+        pageEl instanceof HTMLElement &&
+        pageEl.getBoundingClientRect().width > el.clientWidth + 8
+      );
+    });
+    if (overflows) {
+      break;
+    }
+    await zoomIn.click();
+  }
+
+  await scroll.evaluate((el) => {
+    const anchor = el.querySelector("[data-grid-panel-anchor]");
+    if (!(anchor instanceof HTMLElement)) {
+      throw new Error("missing grid panel anchor");
+    }
+    const scrollRect = el.getBoundingClientRect();
+    const anchorRect = anchor.getBoundingClientRect();
+    const anchorLeft = anchorRect.left - scrollRect.left + el.scrollLeft;
+    el.scrollTop = 0;
+    el.scrollLeft = anchorLeft + 120;
+  });
+
+  const scrollBox = await scroll.boundingBox();
+  const anchorBox = await page
+    .locator("[data-grid-panel-anchor]")
+    .boundingBox();
+  const panelBox = await page.locator("[data-grid-panel]").boundingBox();
+  expect(scrollBox).not.toBeNull();
+  expect(anchorBox).not.toBeNull();
+  expect(panelBox).not.toBeNull();
+  expect(anchorBox!.x).toBeLessThan(scrollBox!.x);
+  expect(panelBox!.x).toBeGreaterThanOrEqual(scrollBox!.x - 2);
+  expect(panelBox!.x).toBeLessThan(scrollBox!.x + 20);
 });

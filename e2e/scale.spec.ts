@@ -134,6 +134,7 @@ test("a page narrower than the viewport stays fully visible and centered", async
 test("virtualizes offscreen pages on a multipage PDF", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await openPdfFixture(page, MULTIPAGE);
+  await page.getByRole("button", { name: "Show page list" }).click();
   await expect(
     page.getByRole("button", { name: "Page 1", exact: true }),
   ).toBeVisible();
@@ -148,6 +149,7 @@ test("rotate CW on two selected pages shows offset indicator", async ({
   page,
 }) => {
   await openPdfFixture(page, "test-fixtures/multipage-blank.pdf");
+  await page.getByRole("button", { name: "Show page list" }).click();
   await page.getByRole("button", { name: "Page 1" }).click();
   await page
     .getByRole("button", { name: "Page 2" })

@@ -1,3 +1,4 @@
+import { rowCategoriesAfterRowSplit } from "./rowCategories.ts";
 import { MIN_BOUNDARY_GAP_PT, type Grid, type SegmentRef } from "./types.ts";
 
 export type SplitSpanAxis = "column" | "row";
@@ -87,7 +88,8 @@ export function splitColumnSpan(
 
 /** Inserts a horizontal boundary at the midpoint of row span `spanIndex`
  * (new index `spanIndex + 1`). Same failure and removal rules as
- * `splitColumnSpan`, on `rowIndex`. */
+ * `splitColumnSpan`, on `rowIndex`. Remaps `rowCategories` so the header
+ * prefix stays a prefix. */
 export function splitRowSpan(grid: Grid, spanIndex: number): SplitSpanResult {
   const prevRows = grid.rowBoundaries;
   if (spanIndex < 0 || spanIndex >= spanCount(prevRows.length)) {
@@ -108,10 +110,17 @@ export function splitRowSpan(grid: Grid, spanIndex: number): SplitSpanResult {
     grid.removedSegments,
     spanIndex,
   );
+  const rowCategories = rowCategoriesAfterRowSplit(
+    grid.rowCategories,
+    spanIndex,
+  );
   if (removedSegments === grid.removedSegments) {
-    return { ok: true, value: { ...grid, rowBoundaries } };
+    return { ok: true, value: { ...grid, rowBoundaries, rowCategories } };
   }
-  return { ok: true, value: { ...grid, rowBoundaries, removedSegments } };
+  return {
+    ok: true,
+    value: { ...grid, rowBoundaries, rowCategories, removedSegments },
+  };
 }
 
 /** Dispatches to `splitColumnSpan` or `splitRowSpan` for UI that selects axis and span together. */

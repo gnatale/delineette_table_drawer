@@ -48,6 +48,7 @@ export type Grid = {
   pageIndex: number;
   colBoundaries: number[];
   rowBoundaries: number[];
+  rowCategories: string[][];
   removedSegments: SegmentRef[];
 };
 

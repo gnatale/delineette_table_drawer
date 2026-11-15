@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories } from "../core/rowCategories.ts";
 import {
   DEFAULT_GRID_STYLE,
   type EditorState,
@@ -25,6 +26,7 @@ function sampleEditorState(): EditorState {
     pageIndex: 0,
     colBoundaries: [10, 300, 590],
     rowBoundaries: [10, 400, 780],
+    rowCategories: defaultRowCategories(2),
     removedSegments: [],
   };
   return {
@@ -186,6 +188,7 @@ describe("reconcileProject", () => {
       pageIndex: 5,
       colBoundaries: [0, 50, 100],
       rowBoundaries: [0, 40, 80],
+      rowCategories: defaultRowCategories(2),
       removedSegments: [],
     };
     const parsed = parseProjectJson({
@@ -231,5 +234,91 @@ describe("serializeProjectFile", () => {
     const file = serializeProjectFile(sampleEditorState(), hash);
     expect(file.sourceSha256).toBe(hash);
     expect(file.version).toBe(1);
+  });
+
+  it("always writes rowCategories on each grid", () => {
+    const file = serializeProjectFile(sampleEditorState(), "a".repeat(64));
+    expect(file.grids[0]!.rowCategories).toEqual(defaultRowCategories(2));
+  });
+});
+
+describe("rowCategories in project JSON", () => {
+  it("defaults missing rowCategories on parse to H = 1", () => {
+    const parsed = parseProjectJson({
+      version: 1,
+      sourceSha256: "a".repeat(64),
+      grids: [
+        {
+          id: "legacy",
+          pageIndex: 0,
+          colBoundaries: [0, 50, 100],
+          rowBoundaries: [0, 40, 80],
+          removedSegments: [],
+        },
+      ],
+    });
+    expect(parsed.grids[0]!.rowCategories).toEqual(defaultRowCategories(2));
+  });
+
+  it("round-trips explicit prefixes", () => {
+    const categories = [["header"], ["header"], ["data"]];
+    const editor: EditorState = {
+      grids: [
+        {
+          id: "g",
+          pageIndex: 0,
+          colBoundaries: [0, 50, 100],
+          rowBoundaries: [0, 20, 40, 80],
+          rowCategories: categories,
+          removedSegments: [],
+        },
+      ],
+      pageRotationOffsets: [0],
+      style: DEFAULT_GRID_STYLE,
+    };
+    const file = serializeProjectFile(editor, "a".repeat(64));
+    const parsed = parseProjectJson(file);
+    expect(parsed.grids[0]!.rowCategories).toEqual(categories);
+  });
+
+  it("rejects invalid rowCategories shape", () => {
+    expect(() =>
+      parseProjectJson({
+        version: 1,
+        sourceSha256: "a".repeat(64),
+        grids: [
+          {
+            id: "bad",
+            pageIndex: 0,
+            colBoundaries: [0, 50, 100],
+            rowBoundaries: [0, 40, 80],
+            rowCategories: "nope",
+            removedSegments: [],
+          },
+        ],
+      }),
+    ).toThrow(/row categories/i);
+  });
+
+  it("drops a grid whose categories are not a header prefix", () => {
+    const parsed = parseProjectJson({
+      version: 1,
+      sourceSha256: "a".repeat(64),
+      grids: [
+        {
+          id: "bad",
+          pageIndex: 0,
+          colBoundaries: [0, 50, 100],
+          rowBoundaries: [0, 40, 80],
+          rowCategories: [["data"], ["header"]],
+          removedSegments: [],
+        },
+      ],
+    });
+    const { editorState, warnings } = reconcileProject(parsed, 1, [
+      view612x792,
+    ]);
+    expect(editorState.grids).toEqual([]);
+    expect(warnings.some((w) => /was skipped/i.test(w))).toBe(true);
   });
 });

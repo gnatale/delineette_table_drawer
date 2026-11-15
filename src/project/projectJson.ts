@@ -1,3 +1,4 @@
+import { defaultRowCategories } from "../core/rowCategories.ts";
 import {
   DEFAULT_GRID_STYLE,
   type EditorState,
@@ -67,6 +68,33 @@ function parseNumberArray(value: unknown, label: string): number[] {
   return result;
 }
 
+function parseStringArray(value: unknown, label: string): string[] {
+  if (!Array.isArray(value)) {
+    throw new ProjectFileError(`Invalid ${label} in project file.`);
+  }
+  const result: string[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const entry = value[i];
+    if (typeof entry !== "string") {
+      throw new ProjectFileError(`Invalid ${label} in project file.`);
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+function parseRowCategories(value: unknown, rowCount: number): string[][] {
+  if (value === undefined) {
+    return defaultRowCategories(rowCount);
+  }
+  if (!Array.isArray(value)) {
+    throw new ProjectFileError("Invalid row categories in project file.");
+  }
+  return value.map((row, index) =>
+    parseStringArray(row, `row categories at index ${index}`),
+  );
+}
+
 function parseGrid(value: unknown): Grid {
   if (typeof value !== "object" || value === null) {
     throw new ProjectFileError("Invalid grid in project file.");
@@ -92,11 +120,16 @@ function parseGrid(value: unknown): Grid {
     throw new ProjectFileError("Invalid grid in project file.");
   }
   const removedSegments = record.removedSegments.map(parseSegmentRef);
+  const rowCategories = parseRowCategories(
+    record.rowCategories,
+    rowBoundaries.length - 1,
+  );
   return {
     id,
     pageIndex,
     colBoundaries,
     rowBoundaries,
+    rowCategories,
     removedSegments,
   };
 }
@@ -119,6 +152,7 @@ export function serializeProjectFile(
       pageIndex: grid.pageIndex,
       colBoundaries: [...grid.colBoundaries],
       rowBoundaries: [...grid.rowBoundaries],
+      rowCategories: grid.rowCategories.map((row) => [...row]),
       removedSegments: grid.removedSegments.map((ref) => ({ ...ref })),
     })),
   };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import {
   editorStateForPageCount,
@@ -20,6 +21,7 @@ describe("editorSessionState", () => {
       pageIndex: 0,
       colBoundaries: [0, 10],
       rowBoundaries: [0, 10],
+      rowCategories: defaultRowCategories(1),
       removedSegments: [],
     };
     const gridB: Grid = {
@@ -27,6 +29,7 @@ describe("editorSessionState", () => {
       pageIndex: 0,
       colBoundaries: [0, 20],
       rowBoundaries: [0, 20],
+      rowCategories: defaultRowCategories(1),
       removedSegments: [],
     };
     const prev = { ...emptyEditorState(), grids: [gridA, gridB] };
@@ -46,6 +49,7 @@ describe("editorSessionState", () => {
       pageIndex: 0,
       colBoundaries: [0, 10],
       rowBoundaries: [0, 10],
+      rowCategories: defaultRowCategories(1),
       removedSegments: [],
     };
     const prev = { ...emptyEditorState(), grids: [gridA] };

@@ -8,14 +8,18 @@ import {
   validateGrid,
   validateSegmentRef,
 } from "./validations.ts";
+import { defaultRowCategories } from "./rowCategories.ts";
 import type { Grid } from "./types.ts";
 
 function grid(overrides: Partial<Grid> = {}): Grid {
+  const rowBoundaries = overrides.rowBoundaries ?? [0, 40, 80];
   return {
     id: "g1",
     pageIndex: 0,
     colBoundaries: [0, 50, 100],
-    rowBoundaries: [0, 40, 80],
+    rowBoundaries,
+    rowCategories:
+      overrides.rowCategories ?? defaultRowCategories(rowBoundaries.length - 1),
     removedSegments: [],
     ...overrides,
   };
@@ -184,6 +188,25 @@ describe("segmentRefInRange", () => {
         rowIndex: 0,
       }),
     ).toBe(false);
+  });
+});
+
+describe("validateGrid rowCategories", () => {
+  const view = { viewWidth: 100, viewHeight: 80 };
+
+  it("rejects categories that do not match row count or prefix rules", () => {
+    expect(validateGrid(grid({ rowCategories: [["header"]] }), view)).toEqual({
+      ok: false,
+      reason: "row_categories_invalid",
+      details: { reason: "length_mismatch" },
+    });
+    expect(
+      validateGrid(grid({ rowCategories: [["data"], ["header"]] }), view),
+    ).toEqual({
+      ok: false,
+      reason: "row_categories_invalid",
+      details: { reason: "header_after_data", index: 1 },
+    });
   });
 });
 

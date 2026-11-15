@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import { effectiveGridSelection } from "./effectiveGridSelection.ts";
 
@@ -9,6 +10,7 @@ function grid(): Grid {
     pageIndex: 0,
     colBoundaries: [0, 50, 100],
     rowBoundaries: [0, 40, 80],
+    rowCategories: defaultRowCategories(2),
     removedSegments: [],
   };
 }

@@ -10,12 +10,15 @@ import {
 import { removeSegment } from "./toggleSegment.ts";
 import type { Grid, SegmentRef } from "./types.ts";
 
+import { defaultRowCategories } from "./rowCategories.ts";
+
 function threeByThree(removedSegments: SegmentRef[] = []): Grid {
   return {
     id: "g1",
     pageIndex: 0,
     colBoundaries: [0, 30, 60, 90],
     rowBoundaries: [0, 30, 60, 90],
+    rowCategories: defaultRowCategories(3),
     removedSegments,
   };
 }

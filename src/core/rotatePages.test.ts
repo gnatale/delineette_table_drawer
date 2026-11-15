@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rotatePages } from "./rotatePages.ts";
+import { defaultRowCategories } from "./rowCategories.ts";
 import { DEFAULT_GRID_STYLE, type EditorState, type Grid } from "./types.ts";
 
 function grid(id: string, pageIndex: number): Grid {
@@ -9,6 +10,7 @@ function grid(id: string, pageIndex: number): Grid {
     pageIndex,
     colBoundaries: [0, 50],
     rowBoundaries: [0, 40],
+    rowCategories: defaultRowCategories(1),
     removedSegments: [],
   };
 }

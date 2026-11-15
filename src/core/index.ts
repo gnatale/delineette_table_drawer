@@ -96,6 +96,18 @@ export {
   type SetStyleResult,
 } from "./history.ts";
 export {
+  defaultRowCategories,
+  headerPrefixLength,
+  ROW_CATEGORY_DATA,
+  ROW_CATEGORY_HEADER,
+  rowCategoriesAfterRowRemove,
+  rowCategoriesAfterRowSplit,
+  validateRowCategories,
+  type RowCategoriesValidationFailure,
+  type RowCategoriesValidationResult,
+  type RowCategoryLabel,
+} from "./rowCategories.ts";
+export {
   DEFAULT_GRID_STYLE,
   MIN_BOUNDARY_GAP_PT,
   type EditorState,

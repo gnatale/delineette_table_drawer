@@ -1,3 +1,4 @@
+import { rowCategoriesAfterRowRemove } from "./rowCategories.ts";
 import type { Grid, SegmentRef } from "./types.ts";
 
 export type RemoveSpanAxis = "column" | "row";
@@ -97,7 +98,8 @@ export function removeColumnSpan(
 
 /** Merges row span `spanIndex` with the next row: deletes boundary
  * `spanIndex + 1` and leaves all other y coordinates unchanged. Same failure
- * rules and removal remapping as `removeColumnSpan`, on `rowIndex`. */
+ * rules and removal remapping as `removeColumnSpan`, on `rowIndex`. Drops
+ * `rowCategories[spanIndex]` without relabeling other rows. */
 export function removeRowSpan(grid: Grid, spanIndex: number): RemoveSpanResult {
   const prevRows = grid.rowBoundaries;
   const spans = spanCount(prevRows.length);
@@ -115,10 +117,17 @@ export function removeRowSpan(grid: Grid, spanIndex: number): RemoveSpanResult {
     grid.removedSegments,
     spanIndex,
   );
+  const rowCategories = rowCategoriesAfterRowRemove(
+    grid.rowCategories,
+    spanIndex,
+  );
   if (removedSegments === grid.removedSegments) {
-    return { ok: true, value: { ...grid, rowBoundaries } };
+    return { ok: true, value: { ...grid, rowBoundaries, rowCategories } };
   }
-  return { ok: true, value: { ...grid, rowBoundaries, removedSegments } };
+  return {
+    ok: true,
+    value: { ...grid, rowBoundaries, rowCategories, removedSegments },
+  };
 }
 
 /** Dispatches to `removeColumnSpan` or `removeRowSpan` for UI that selects

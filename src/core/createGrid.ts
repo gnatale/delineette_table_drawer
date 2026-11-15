@@ -1,3 +1,4 @@
+import { defaultRowCategories } from "./rowCategories.ts";
 import { validateGrid, type GridValidationFailure } from "./validations.ts";
 import {
   MIN_BOUNDARY_GAP_PT,
@@ -31,6 +32,7 @@ export function createGrid(
     pageIndex: input.pageIndex,
     colBoundaries: input.colBoundaries,
     rowBoundaries: input.rowBoundaries,
+    rowCategories: defaultRowCategories(input.rowBoundaries.length - 1),
     removedSegments: [],
   };
   const validation = validateGrid(grid, view);

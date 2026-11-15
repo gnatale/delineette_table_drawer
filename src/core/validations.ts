@@ -1,4 +1,8 @@
 import {
+  validateRowCategories,
+  type RowCategoriesValidationFailure,
+} from "./rowCategories.ts";
+import {
   MIN_BOUNDARY_GAP_PT,
   type Grid,
   type SegmentRef,
@@ -44,7 +48,11 @@ export type GridValidationFailure =
       ref: SegmentRef;
       details: SegmentRefValidationFailure;
     }
-  | { reason: "duplicate_removed_segment"; ref: SegmentRef };
+  | { reason: "duplicate_removed_segment"; ref: SegmentRef }
+  | {
+      reason: "row_categories_invalid";
+      details: RowCategoriesValidationFailure;
+    };
 
 export type GridValidationResult =
   { ok: true } | ({ ok: false } & GridValidationFailure);
@@ -175,6 +183,22 @@ export function validateGrid(grid: Grid, view: ViewSize): GridValidationResult {
       return { ok: false, reason: "duplicate_removed_segment", ref };
     }
     seen.add(key);
+  }
+  const rowCount = grid.rowBoundaries.length - 1;
+  const categories = validateRowCategories(grid.rowCategories, rowCount);
+  if (!categories.ok) {
+    if (categories.reason === "length_mismatch") {
+      return {
+        ok: false,
+        reason: "row_categories_invalid",
+        details: { reason: "length_mismatch" },
+      };
+    }
+    return {
+      ok: false,
+      reason: "row_categories_invalid",
+      details: { reason: categories.reason, index: categories.index },
+    };
   }
   return { ok: true };
 }

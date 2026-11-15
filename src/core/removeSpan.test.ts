@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories } from "./rowCategories.ts";
 import { removeColumnSpan, removeRowSpan } from "./removeSpan.ts";
 import { removeSegment } from "./toggleSegment.ts";
 import { gridIsValid } from "./validations.ts";
@@ -13,12 +14,13 @@ import {
 
 const view: ViewSize = { viewWidth: 100, viewHeight: 80 };
 
-function threeColumnGrid(): Grid {
+function threeColumnGrid(rowSpanCount = 2): Grid {
   return {
     id: "g1",
     pageIndex: 0,
     colBoundaries: [0, 10, 30, 50],
     rowBoundaries: [0, 40, 80],
+    rowCategories: defaultRowCategories(rowSpanCount),
     removedSegments: [],
   };
 }
@@ -75,6 +77,14 @@ describe("removeColumnSpan", () => {
     expect(gridIsValid(result.value, view)).toBe(true);
   });
 
+  it("keeps rowCategories when merging columns", () => {
+    const g = threeColumnGrid();
+    const result = removeColumnSpan(g, 0);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.rowCategories).toBe(g.rowCategories);
+  });
+
   it("rejects the last remaining column span and out-of-range indices", () => {
     const twoColumns: Grid = {
       ...threeColumnGrid(),
@@ -101,6 +111,7 @@ describe("removeColumnSpan", () => {
       pageIndex: 1,
       colBoundaries: [0, 100],
       rowBoundaries: [0, 80],
+      rowCategories: defaultRowCategories(1),
       removedSegments: [],
     };
     const state: EditorState = {
@@ -121,7 +132,7 @@ describe("removeColumnSpan", () => {
 describe("removeRowSpan", () => {
   it("merges adjacent row spans without moving other boundary coordinates", () => {
     const grid: Grid = {
-      ...threeColumnGrid(),
+      ...threeColumnGrid(3),
       rowBoundaries: [0, 10, 30, 50],
     };
     expect(removeRowSpan(grid, 0)).toEqual({
@@ -129,6 +140,7 @@ describe("removeRowSpan", () => {
       value: {
         ...grid,
         rowBoundaries: [0, 30, 50],
+        rowCategories: [["data"], ["data"]],
       },
     });
     expect(removeRowSpan(grid, 1)).toEqual({
@@ -136,13 +148,14 @@ describe("removeRowSpan", () => {
       value: {
         ...grid,
         rowBoundaries: [0, 10, 50],
+        rowCategories: [["header"], ["data"]],
       },
     });
   });
 
   it("drops removals on the deleted line and removed span and decrements higher indices", () => {
     const grid: Grid = {
-      ...threeColumnGrid(),
+      ...threeColumnGrid(3),
       rowBoundaries: [0, 10, 30, 50],
     };
     const onDeletedLine: SegmentRef = {
@@ -176,6 +189,29 @@ describe("removeRowSpan", () => {
       { ...afterSpan, rowIndex: 2 },
     ]);
     expect(gridIsValid(result.value, view)).toBe(true);
+  });
+
+  it("shrinks the header prefix without promoting data when removing a header row", () => {
+    const grid: Grid = {
+      ...threeColumnGrid(),
+      rowCategories: [["header"], ["data"]],
+    };
+    const result = removeRowSpan(grid, 0);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.rowCategories).toEqual([["data"]]);
+  });
+
+  it("leaves the header prefix unchanged when removing a data row", () => {
+    const grid: Grid = {
+      ...threeColumnGrid(3),
+      rowBoundaries: [0, 10, 30, 50],
+      rowCategories: [["header"], ["data"], ["data"]],
+    };
+    const result = removeRowSpan(grid, 2);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.rowCategories).toEqual([["header"], ["data"]]);
   });
 
   it("rejects the last remaining row span", () => {

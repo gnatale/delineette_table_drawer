@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createGrid, createUniformGrid } from "./createGrid.ts";
+import { defaultRowCategories } from "./rowCategories.ts";
 import type { ViewSize } from "./types.ts";
 
 const view: ViewSize = { viewWidth: 100, viewHeight: 80 };
@@ -23,6 +24,7 @@ describe("createGrid", () => {
         pageIndex: 0,
         colBoundaries: [0, 50, 100],
         rowBoundaries: [0, 40, 80],
+        rowCategories: defaultRowCategories(2),
         removedSegments: [],
       },
     });
@@ -65,6 +67,7 @@ describe("createUniformGrid", () => {
         pageIndex: 0,
         colBoundaries: [0, 30, 60],
         rowBoundaries: [10, 30, 50],
+        rowCategories: defaultRowCategories(2),
         removedSegments: [],
       },
     });
@@ -85,6 +88,7 @@ describe("createUniformGrid", () => {
     if (result.ok) {
       expect(result.value.colBoundaries).toEqual([0, 60]);
       expect(result.value.rowBoundaries).toEqual([10, 50]);
+      expect(result.value.rowCategories).toEqual(defaultRowCategories(1));
     }
   });
 
@@ -135,6 +139,7 @@ describe("createUniformGrid", () => {
         pageIndex: 0,
         colBoundaries: [0, 40, 80, 120],
         rowBoundaries: [0, 40, 80],
+        rowCategories: defaultRowCategories(2),
         removedSegments: [],
       },
     });

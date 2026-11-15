@@ -3,11 +3,14 @@ import { describe, expect, it } from "vitest";
 import { drawableSegments, enumerateSegments } from "./segments.ts";
 import type { Grid } from "./types.ts";
 
+import { defaultRowCategories } from "./rowCategories.ts";
+
 const twoByTwo: Grid = {
   id: "g1",
   pageIndex: 0,
   colBoundaries: [0, 50, 100],
   rowBoundaries: [0, 40, 80],
+  rowCategories: defaultRowCategories(2),
   removedSegments: [],
 };
 

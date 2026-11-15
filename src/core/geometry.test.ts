@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dragBoundary, moveGrid } from "./geometry.ts";
+import { defaultRowCategories } from "./rowCategories.ts";
 import { removeSegment } from "./toggleSegment.ts";
 import { gridIsValid } from "./validations.ts";
 import type { Grid, SegmentRef, ViewSize } from "./types.ts";
@@ -13,6 +14,7 @@ function baseGrid(): Grid {
     pageIndex: 0,
     colBoundaries: [0, 50, 100],
     rowBoundaries: [0, 40, 80],
+    rowCategories: defaultRowCategories(2),
     removedSegments: [],
   };
 }
@@ -23,6 +25,7 @@ describe("moveGrid", () => {
       ...baseGrid(),
       colBoundaries: [10, 60],
       rowBoundaries: [5, 45],
+      rowCategories: defaultRowCategories(1),
     };
     const moved = moveGrid(grid, 50, 40, view);
     expect(moved.colBoundaries).toEqual([50, 100]);
@@ -35,6 +38,7 @@ describe("moveGrid", () => {
       ...baseGrid(),
       colBoundaries: [-5, 105],
       rowBoundaries: [0, 40],
+      rowCategories: defaultRowCategories(1),
     };
     const moved = moveGrid(grid, 10, 0, view);
     expect(moved.colBoundaries).toEqual([-5, 105]);

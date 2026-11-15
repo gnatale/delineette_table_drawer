@@ -4,6 +4,7 @@ import {
   cssPixelsToViewPoints,
   HIT_TOLERANCE_CSS_PX,
 } from "../../pdf/pointer.ts";
+import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import { hitTestSelect } from "./hitTest.ts";
 
@@ -12,11 +13,18 @@ const twoByTwo: Grid = {
   pageIndex: 0,
   colBoundaries: [0, 50, 100],
   rowBoundaries: [0, 40, 80],
+  rowCategories: defaultRowCategories(2),
   removedSegments: [],
 };
 
 function grid(id: string, overrides: Partial<Grid> = {}): Grid {
-  return { ...twoByTwo, id, ...overrides };
+  const base = { ...twoByTwo, id, ...overrides };
+  const rowBoundaries = base.rowBoundaries;
+  return {
+    ...base,
+    rowCategories:
+      overrides.rowCategories ?? defaultRowCategories(rowBoundaries.length - 1),
+  };
 }
 
 describe("hitTestSelect", () => {

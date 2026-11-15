@@ -237,6 +237,7 @@ type Grid = {
   pageIndex: number; // 0-based
   colBoundaries: number[]; // length = columns + 1, strictly increasing x (view space)
   rowBoundaries: number[]; // length = rows + 1, strictly increasing y down (view space)
+  rowCategories: string[][]; // one category list per table row; header prefix rules in APPLY_SIMILAR_TABLES §4
   removedSegments: SegmentRef[];
 };
 ```
@@ -362,7 +363,7 @@ User selects a row span or column span (or uses context action on selection), th
 - Increment `columnIndex` by +1 on every existing entry where `columnIndex > s`, so those entries keep that reference after the insertion. An entry with `columnIndex === s` stays at `s` and now covers only the left half of the split span.
 - The new boundary (`columnIndex === s+1`) has no `removedSegments` entries. Its vertical segments are drawn, and so are the horizontal segments on the new span.
 
-**Split row span `s`:** Symmetric on `rowIndex`. Do not append to `removedSegments`. Increment `rowIndex` where `rowIndex > s`. The new horizontal boundary is drawn.
+**Split row span `s`:** Symmetric on `rowIndex`. Do not append to `removedSegments`. Increment `rowIndex` where `rowIndex > s`. The new horizontal boundary is drawn. Remap `rowCategories` so the header prefix stays a prefix ([APPLY_SIMILAR_TABLES.md](./APPLY_SIMILAR_TABLES.md) §4).
 
 ### 6.6 Remove row or column
 
@@ -375,7 +376,7 @@ At least one row and one column must remain.
 - Drop horizontal removed-segments on the removed span (`columnIndex === s`).
 - Decrement `columnIndex` by 1 on every remaining removed segment where `columnIndex > s`.
 
-**Remove row span `s`:** Symmetric on `rowIndex`. Delete `rowBoundaries[s+1]` without changing other y values. Drop horizontal removed-segments on the deleted line (`rowIndex === s+1`) and vertical removed-segments on the removed span (`rowIndex === s`), then decrement `rowIndex` by 1 wherever `rowIndex > s`.
+**Remove row span `s`:** Symmetric on `rowIndex`. Delete `rowBoundaries[s+1]` without changing other y values. Drop horizontal removed-segments on the deleted line (`rowIndex === s+1`) and vertical removed-segments on the removed span (`rowIndex === s`), then decrement `rowIndex` by 1 wherever `rowIndex > s`. Drop `rowCategories[s]` without relabeling other rows (APPLY_SIMILAR_TABLES §4).
 
 ### 6.7 Merged cells (rectangular merge)
 
@@ -457,6 +458,7 @@ Zip archive with extension `.zip`:
 
 - `pageRotationOffsets` is optional on load for backward compatibility; missing array implies all zeros. Length should match page count; if shorter, pad with `0`; if longer, ignore extras and warn.
 - `style` is the global line style (§5.1). A missing object uses the §5.3 default.
+- Each serialized grid may include `rowCategories` (§5.2). It is optional on load; a missing field uses the default in APPLY_SIMILAR_TABLES §4 (`H = 1`). Save always writes it.
 - Grid boundary numbers in `grids` are **view space** for the corresponding `pageIndex` at that page’s effective rotation (`pdfRotate` from `source.pdf` plus `pageRotationOffsets`). Reload assumes the source PDF clamp boxes match; if not, warn and clamp or skip affected grids (implementation detail in plan 6).
 
 ### 8.3 Load behavior
@@ -589,3 +591,4 @@ Each item below should become a **separate detailed plan** that can land indepen
 | 1.10    | 2026-10-08 | Overlapping grids draw both strokes; shared edges are not snapped (§5.4)                                                                                                                                           |
 | 1.11    | 2026-10-08 | Stack stays pdf.js + pdf-lib; no switch to MuPDF.wasm (§2.2)                                                                                                                                                       |
 | 1.12    | 2026-11-15 | Apply a grid to similar tables is accepted; behavior lives in APPLY_SIMILAR_TABLES.md (goal 10, plan 9)                                                                                                            |
+| 1.13    | 2026-11-15 | `Grid.rowCategories` in §5.2; project JSON optional on load; row split/remove remaps in §6.5–§6.6 (prefix rules in APPLY_SIMILAR_TABLES §4)                                                                        |

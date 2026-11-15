@@ -54,6 +54,28 @@ function removedSegmentsEqual(
   return true;
 }
 
+function rowCategoriesEqual(
+  a: Grid["rowCategories"],
+  b: Grid["rowCategories"],
+): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i++) {
+    const rowA = a[i];
+    const rowB = b[i];
+    if (rowA.length !== rowB.length) {
+      return false;
+    }
+    for (let j = 0; j < rowA.length; j++) {
+      if (rowA[j] !== rowB[j]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 function gridsEqual(a: Grid, b: Grid): boolean {
   if (
     a.id !== b.id ||
@@ -61,6 +83,9 @@ function gridsEqual(a: Grid, b: Grid): boolean {
     !boundariesEqual(a.colBoundaries, b.colBoundaries) ||
     !boundariesEqual(a.rowBoundaries, b.rowBoundaries)
   ) {
+    return false;
+  }
+  if (!rowCategoriesEqual(a.rowCategories, b.rowCategories)) {
     return false;
   }
   return removedSegmentsEqual(a.removedSegments, b.removedSegments);

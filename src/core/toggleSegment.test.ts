@@ -8,12 +8,15 @@ import {
 } from "./toggleSegment.ts";
 import type { Grid, SegmentRef } from "./types.ts";
 
+import { defaultRowCategories } from "./rowCategories.ts";
+
 function grid(removedSegments: SegmentRef[] = []): Grid {
   return {
     id: "g1",
     pageIndex: 0,
     colBoundaries: [0, 50, 100],
     rowBoundaries: [0, 40, 80],
+    rowCategories: defaultRowCategories(2),
     removedSegments,
   };
 }

@@ -11,6 +11,7 @@ import {
   type History,
 } from "./history.ts";
 import { rotatePages } from "./rotatePages.ts";
+import { defaultRowCategories } from "./rowCategories.ts";
 import { DEFAULT_GRID_STYLE, type EditorState, type Grid } from "./types.ts";
 
 function grid(id: string, pageIndex = 0): Grid {
@@ -19,6 +20,7 @@ function grid(id: string, pageIndex = 0): Grid {
     pageIndex,
     colBoundaries: [0, 50],
     rowBoundaries: [0, 40],
+    rowCategories: defaultRowCategories(1),
     removedSegments: [],
   };
 }
@@ -53,9 +55,27 @@ describe("editorStatesEqual", () => {
       }),
     ).toBe(false);
   });
+
+  it("distinguishes rowCategories on the same grid", () => {
+    const base = state([grid("a")]);
+    const relabeled: Grid = {
+      ...grid("a"),
+      rowCategories: [["data"]],
+    };
+    expect(editorStatesEqual(base, state([relabeled]))).toBe(false);
+  });
 });
 
 describe("commit", () => {
+  it("records a step when only rowCategories changes", () => {
+    const present = state([grid("a")]);
+    const h = history(present);
+    const next = state([{ ...grid("a"), rowCategories: [["data"]] }]);
+    const committed = commit(h, next);
+    expect(committed.past).toHaveLength(1);
+    expect(committed.present).toBe(next);
+  });
+
   it("returns the same history when next equals present", () => {
     const present = state([grid("a")]);
     const h = history(present);

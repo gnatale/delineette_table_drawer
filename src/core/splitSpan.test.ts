@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories, headerPrefixLength } from "./rowCategories.ts";
 import { drawableSegments } from "./segments.ts";
 import { splitColumnSpan, splitRowSpan } from "./splitSpan.ts";
 import { removeSegment } from "./toggleSegment.ts";
@@ -19,6 +20,7 @@ function baseGrid(): Grid {
     pageIndex: 0,
     colBoundaries: [0, 50, 100],
     rowBoundaries: [0, 40, 80],
+    rowCategories: defaultRowCategories(2),
     removedSegments: [],
   };
 }
@@ -116,6 +118,14 @@ describe("splitColumnSpan", () => {
     );
   });
 
+  it("does not change rowCategories when splitting a column", () => {
+    const g = baseGrid();
+    const split = splitColumnSpan(g, 0);
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    expect(split.value.rowCategories).toBe(g.rowCategories);
+  });
+
   it("rejects out-of-range spans and spans narrower than two minimum gaps", () => {
     expect(splitColumnSpan(baseGrid(), -1)).toEqual({
       ok: false,
@@ -145,6 +155,7 @@ describe("splitRowSpan", () => {
       value: {
         ...baseGrid(),
         rowBoundaries: [0, 20, 40, 80],
+        rowCategories: [["header"], ["header"], ["data"]],
       },
     });
 
@@ -154,6 +165,7 @@ describe("splitRowSpan", () => {
       value: {
         ...baseGrid(),
         rowBoundaries: [0, 40, 60, 80],
+        rowCategories: [["header"], ["data"], ["data"]],
       },
     });
 
@@ -176,6 +188,7 @@ describe("splitRowSpan", () => {
     let grid: Grid = {
       ...baseGrid(),
       rowBoundaries: [0, 20, 40, 80],
+      rowCategories: defaultRowCategories(3),
     };
     for (const ref of [atSpan, afterSpan]) {
       const removed = removeSegment(grid, ref);
@@ -206,5 +219,49 @@ describe("splitRowSpan", () => {
         columnIndex: 0,
       }),
     ).toBe(true);
+  });
+
+  it("grows the header prefix when splitting a header row", () => {
+    const grid: Grid = {
+      ...baseGrid(),
+      rowCategories: [["header"], ["data"]],
+    };
+    const split = splitRowSpan(grid, 0);
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    expect(split.value.rowCategories).toEqual([
+      ["header"],
+      ["header"],
+      ["data"],
+    ]);
+  });
+
+  it("inserts data when splitting a data row and leaves H unchanged", () => {
+    const grid: Grid = {
+      ...baseGrid(),
+      rowCategories: [["header"], ["data"], ["data"]],
+      rowBoundaries: [0, 20, 40, 80],
+    };
+    const split = splitRowSpan(grid, 1);
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    expect(split.value.rowCategories).toEqual([
+      ["header"],
+      ["data"],
+      ["data"],
+      ["data"],
+    ]);
+    expect(headerPrefixLength(split.value.rowCategories)).toBe(1);
+  });
+
+  it("inserts data when H is zero", () => {
+    const grid: Grid = {
+      ...baseGrid(),
+      rowCategories: [["data"], ["data"]],
+    };
+    const split = splitRowSpan(grid, 0);
+    expect(split.ok).toBe(true);
+    if (!split.ok) return;
+    expect(split.value.rowCategories).toEqual([["data"], ["data"], ["data"]]);
   });
 });

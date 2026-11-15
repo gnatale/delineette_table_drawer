@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid, SegmentRef } from "../../core/types.ts";
 import { paintSegments, segmentIsOnSelectedRange } from "./overlayPaint.ts";
 
 function grid(overrides: Partial<Grid> = {}): Grid {
+  const rowBoundaries = overrides.rowBoundaries ?? [0, 80, 160];
   return {
     id: "g1",
     pageIndex: 0,
     colBoundaries: [0, 100, 200],
-    rowBoundaries: [0, 80, 160],
+    rowBoundaries,
+    rowCategories:
+      overrides.rowCategories ?? defaultRowCategories(rowBoundaries.length - 1),
     removedSegments: [],
     ...overrides,
   };

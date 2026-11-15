@@ -1,3 +1,4 @@
+import { clusterRows, hasPositiveArea } from "./clusterRows.ts";
 import { MIN_BOUNDARY_GAP_PT, type Rect } from "./types.ts";
 
 export type SuggestGridFromTextFailure =
@@ -35,30 +36,6 @@ function rectsOverlapPositive(a: Rect, b: Rect): boolean {
   return w > 0 && h > 0;
 }
 
-function isValidItem(rect: Rect): boolean {
-  if (
-    !Number.isFinite(rect.xMin) ||
-    !Number.isFinite(rect.xMax) ||
-    !Number.isFinite(rect.yMin) ||
-    !Number.isFinite(rect.yMax)
-  ) {
-    return false;
-  }
-  return rect.xMax > rect.xMin && rect.yMax > rect.yMin;
-}
-
-function median(values: number[]): number {
-  if (values.length === 0) {
-    return 0;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) {
-    return sorted[mid]!;
-  }
-  return (sorted[mid - 1]! + sorted[mid]!) / 2;
-}
-
 function unionBox(items: readonly Rect[]): Rect {
   let xMin = Number.POSITIVE_INFINITY;
   let xMax = Number.NEGATIVE_INFINITY;
@@ -71,30 +48,6 @@ function unionBox(items: readonly Rect[]): Rect {
     yMax = Math.max(yMax, item.yMax);
   }
   return { xMin, xMax, yMin, yMax };
-}
-
-function anchorY(item: Rect): number {
-  return (item.yMin + item.yMax) / 2;
-}
-
-/** Greedy row clusters: anchor within tolerance of the cluster’s first anchor. */
-function clusterRows(items: readonly Rect[], tolerance: number): Rect[][] {
-  /* Sort by vertical anchor (center y), then by xMin when anchors tie, so 
-  processing order is deterministic top-to-bottom. */
-  const sorted = [...items].sort(
-    (a, b) => anchorY(a) - anchorY(b) || a.xMin - b.xMin,
-  );
-  const clusters: Rect[][] = [];
-  for (const item of sorted) {
-    const y = anchorY(item);
-    const last = clusters[clusters.length - 1];
-    if (last && y - anchorY(last[0]!) < tolerance) {
-      last.push(item);
-    } else {
-      clusters.push([item]);
-    }
-  }
-  return clusters;
 }
 
 /** Merges the pair of clusters at indices `index -1` and `index`
@@ -326,7 +279,7 @@ export function suggestGridFromText(
 
   const clipped: Rect[] = [];
   for (const item of items) {
-    if (!isValidItem(item)) {
+    if (!hasPositiveArea(item)) {
       continue;
     }
     if (rectsOverlapPositive(item, table)) {
@@ -337,9 +290,7 @@ export function suggestGridFromText(
     return { ok: false, reason: "no_text" };
   }
 
-  const heights = clipped.map((item) => item.yMax - item.yMin);
-  const rowTolerance = Math.max(2, 0.35 * median(heights));
-  const rowClusters = clusterRows(clipped, rowTolerance);
+  const rowClusters = clusterRows(clipped);
   const rowBoundaries = enforceRowMinGap(rowClusters, table);
 
   const gutters = guttersFromCoverage(clipped, table);

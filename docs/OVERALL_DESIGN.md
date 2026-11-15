@@ -19,6 +19,7 @@
 7. For merged cells, remove individual horizontal or vertical **segments** so rules do not cross merged regions; restore segments when needed.
 8. Save a **project file** (original PDF + grid JSON) for reload and continued editing.
 9. **Export** a PDF with remaining grid segments drawn as stroked paths in the page content stream, and with each page’s **`/Rotate` set to the effective rotation** used during editing (see §9.7).
+10. Apply a finished grid to similar tables on pages of the same view width. The behavior is specified in [APPLY_SIMILAR_TABLES.md](./APPLY_SIMILAR_TABLES.md).
 
 ### Non-goals (v1)
 
@@ -565,8 +566,9 @@ Each item below should become a **separate detailed plan** that can land indepen
 | 6   | Content-stream export         | pdf-lib adapter, set `/Rotate` on export, download, visual regression on fixtures                                                      |
 | 7   | Project zip                   | Save/load §8 format, hash check, missing-page warnings                                                                                 |
 | 8   | Scale and polish              | Page virtualization, render cancellation, page multi-select rotation                                                                   |
+| 9   | Apply grid to similar tables  | [APPLY_SIMILAR_TABLES.md](./APPLY_SIMILAR_TABLES.md), in the step order of that document’s §19                                         |
 
-**Order constraint:** Plans **2** and **3** before **4**. Plan **3b** before or with **4** (create-grid UX depends on it).
+**Order constraint:** Plans **2** and **3** before **4**. Plan **3b** before or with **4** (create-grid UX depends on it). Plan **9** follows plans **3b**, **4**, **5**, and **7**.
 
 ---
 
@@ -586,3 +588,4 @@ Each item below should become a **separate detailed plan** that can land indepen
 | 1.9     | 2026-10-08 | One global line style for every grid (§5.1, §8.2); `Grid` no longer stores `style`                                                                                                                                 |
 | 1.10    | 2026-10-08 | Overlapping grids draw both strokes; shared edges are not snapped (§5.4)                                                                                                                                           |
 | 1.11    | 2026-10-08 | Stack stays pdf.js + pdf-lib; no switch to MuPDF.wasm (§2.2)                                                                                                                                                       |
+| 1.12    | 2026-11-15 | Apply a grid to similar tables is accepted; behavior lives in APPLY_SIMILAR_TABLES.md (goal 10, plan 9)                                                                                                            |

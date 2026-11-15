@@ -1,6 +1,6 @@
 # Apply a grid to similar tables
 
-**Status:** Draft for review. Not part of the v1 overall design until accepted.
+**Status:** Accepted (2026-11-15). Behavior for this feature is specified here. The overall design points to this document.
 
 **Relates to:** [OVERALL_DESIGN.md](./OVERALL_DESIGN.md) §4 (view space), §5 (grid model), §6.2 (row clustering), §6.10 (undo), §8 (project file).
 

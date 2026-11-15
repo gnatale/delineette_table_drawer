@@ -34,7 +34,7 @@ export {
   type QuarterTurn,
 } from "./rotation.ts";
 export {
-  loadTextViewBoxes,
+  loadTextRuns,
   pdfQuadToViewBox,
   textItemPdfQuad,
   textItemToViewBox,

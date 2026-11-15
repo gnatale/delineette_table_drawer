@@ -200,7 +200,7 @@ export function usePageOverlay({
       const pageIndex = frame.pageIndex;
 
       if (session.suggestFromText) {
-        const boxes = await textBoxCache.getTextViewBoxes({
+        const runs = await textBoxCache.getTextRuns({
           page,
           geometry: frame.geometry,
           effectiveRotate: frame.effectiveRotate,
@@ -209,7 +209,7 @@ export function usePageOverlay({
           /* Document changed while we were waiting for text boxes. */
           return;
         }
-        const suggested = suggestGridFromText(boxes, rect);
+        const suggested = suggestGridFromText(runs, rect);
         if (suggested.ok) {
           if (
             session.tryCreateGrid(

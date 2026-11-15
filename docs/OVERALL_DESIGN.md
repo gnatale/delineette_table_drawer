@@ -171,7 +171,7 @@ Inverse (view space → unrotated page space):
 
 **Pointer / viewport:** pdf.js maps PDF user space ↔ screen via `PageViewport` with `effectiveRotate`. View space matches that displayed page, so the `pdf` module converts pointer positions to view space before calling `core`. The SVG overlay is driven in view space and lines up with the canvas.
 
-**Text items:** `getTextContent` positions are in PDF user space and may include a text matrix. The `pdf` module transforms each item’s glyph quad into view space and passes axis-aligned bounds `{ xMin, xMax, yMin, yMax }` with `yMin` as the top edge on the displayed page. Suggestion then clusters rows and columns as the user sees them (§6.2).
+**Text items:** `getTextContent` positions are in PDF user space and may include a text matrix. The `pdf` module transforms each item’s glyph quad into view space and keeps axis-aligned bounds `{ xMin, xMax, yMin, yMax }` with `yMin` as the top edge on the displayed page, plus the extracted string as `text` (`TextRun` in core). Grid suggestion clusters rows and columns from the boxes only (§6.2); apply-to-similar-tables uses the strings (APPLY_SIMILAR_TABLES §5–§7).
 
 ### 4.4 Display vs export
 
@@ -592,3 +592,4 @@ Each item below should become a **separate detailed plan** that can land indepen
 | 1.11    | 2026-10-08 | Stack stays pdf.js + pdf-lib; no switch to MuPDF.wasm (§2.2)                                                                                                                                                       |
 | 1.12    | 2026-11-15 | Apply a grid to similar tables is accepted; behavior lives in APPLY_SIMILAR_TABLES.md (goal 10, plan 9)                                                                                                            |
 | 1.13    | 2026-11-15 | `Grid.rowCategories` in §5.2; project JSON optional on load; row split/remove remaps in §6.5–§6.6 (prefix rules in APPLY_SIMILAR_TABLES §4)                                                                        |
+| 1.14    | 2026-11-15 | `pdf.loadTextRuns` returns view-space `TextRun` (box + string); suggestion still uses boxes only (§4.3)                                                                                                            |

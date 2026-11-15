@@ -10,7 +10,7 @@ import type { TablePdfRect } from "../../scripts/tableFixtureSpec.ts";
 import { pageGeometryFromProxy } from "./pageGeometry.ts";
 import { effectiveRotate, type QuarterTurn } from "./rotation.ts";
 import { loadFixturePage } from "./test/loadFixturePage.ts";
-import { loadTextViewBoxes } from "./textBoxes.ts";
+import { loadTextRuns } from "./textBoxes.ts";
 import { pdfPointToView, type PageGeometry } from "./viewSpace.ts";
 
 function pdfUserRectToViewBox(
@@ -50,17 +50,23 @@ async function suggestForRotation(rotationOffset: number) {
   );
   const geometry = pageGeometryFromProxy(page);
   const rotation = effectiveRotate(geometry.pdfRotate, rotationOffset);
-  const boxes = await loadTextViewBoxes(page, geometry, rotation);
+  const runs = await loadTextRuns(page, geometry, rotation);
   const bbox = pdfUserRectToViewBox(
     geometry,
     SIMPLE_TABLE_FIXTURE.tablePdf,
     rotation,
   );
-  const result = suggestGridFromText(boxes, bbox);
-  return { result, bbox, rotation, geometry };
+  const result = suggestGridFromText(runs, bbox);
+  return { result, bbox, rotation, geometry, runs };
 }
 
 describe("suggestGridFromText integration", () => {
+  it("loads table cell strings from the simple-table fixture", async () => {
+    const { runs } = await suggestForRotation(0);
+    const texts = runs.map((r) => r.text).sort();
+    expect(texts).toEqual(["A1", "A2", "B1", "B2", "C1", "C2"]);
+  });
+
   it("suggests 2×3 table gutters at rotate 0", async () => {
     const { result, bbox } = await suggestForRotation(0);
     expect(result.ok).toBe(true);

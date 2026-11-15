@@ -2,7 +2,7 @@ import type { PDFPageProxy } from "pdfjs-dist";
 import { describe, expect, it } from "vitest";
 
 import {
-  loadTextViewBoxes,
+  loadTextRuns,
   pdfQuadToViewBox,
   textItemPdfQuad,
   textItemToViewBox,
@@ -98,7 +98,7 @@ describe("textItemPdfQuad", () => {
   });
 });
 
-/** Partial pdf.js payloads; production casts the same shape in loadTextViewBoxes. */
+/** Partial pdf.js payloads; production casts the same shape in loadTextRuns. */
 function mockTextPage(raw: unknown): PDFPageProxy {
   return {
     getTextContent: async () =>
@@ -106,7 +106,7 @@ function mockTextPage(raw: unknown): PDFPageProxy {
   } as PDFPageProxy;
 }
 
-describe("loadTextViewBoxes", () => {
+describe("loadTextRuns", () => {
   it("skips marked content, blank runs, and zero-size items", async () => {
     const page = mockTextPage({
       items: [
@@ -138,10 +138,11 @@ describe("loadTextViewBoxes", () => {
       },
     });
 
-    const boxes = await loadTextViewBoxes(page, geo, 0);
-    expect(boxes).toHaveLength(1);
-    expect(boxes[0]!.xMin).toBeCloseTo(10);
-    expect(boxes[0]!.xMax).toBeCloseTo(25);
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.text).toBe("visible");
+    expect(runs[0]!.xMin).toBeCloseTo(10);
+    expect(runs[0]!.xMax).toBeCloseTo(25);
   });
 
   it("uses default style metrics when the font is missing from styles", async () => {
@@ -158,13 +159,14 @@ describe("loadTextViewBoxes", () => {
       styles: {},
     });
 
-    const boxes = await loadTextViewBoxes(page, geo, 0);
-    expect(boxes).toHaveLength(1);
-    expect(boxes[0]).toEqual({
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toEqual({
       xMin: 0,
       xMax: 10,
       yMin: 190.4,
       yMax: 202.4,
+      text: "x",
     });
   });
 });

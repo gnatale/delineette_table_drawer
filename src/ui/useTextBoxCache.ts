@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
-import type { Rect } from "../core/types.ts";
+import type { TextRun } from "../core/types.ts";
 import type { QuarterTurn } from "../pdf/rotation.ts";
-import { loadTextViewBoxes } from "../pdf/textBoxes.ts";
+import { loadTextRuns } from "../pdf/textBoxes.ts";
 import type { PageGeometry } from "../pdf/viewSpace.ts";
 
 type TextBoxCacheKey = string;
@@ -22,13 +22,13 @@ export type TextViewBoxRequest = {
 };
 
 /**
- * Memoizes {@link loadTextViewBoxes} per open document, page index, and display
+ * Memoizes {@link loadTextRuns} per open document, page index, and display
  * rotation. Clears when `document` changes; drops in-flight results if the
  * document changed before they resolve.
  */
 export function useTextBoxCache(document: PDFDocumentProxy | null) {
-  const cacheRef = useRef(new Map<TextBoxCacheKey, Rect[]>());
-  const inflightRef = useRef(new Map<TextBoxCacheKey, Promise<Rect[]>>());
+  const cacheRef = useRef(new Map<TextBoxCacheKey, TextRun[]>());
+  const inflightRef = useRef(new Map<TextBoxCacheKey, Promise<TextRun[]>>());
   const documentRef = useRef(document);
 
   useEffect(() => {
@@ -37,12 +37,12 @@ export function useTextBoxCache(document: PDFDocumentProxy | null) {
     inflightRef.current.clear();
   }, [document]);
 
-  const getTextViewBoxes = useCallback(
+  const getTextRuns = useCallback(
     async ({
       page,
       geometry,
       effectiveRotate,
-    }: TextViewBoxRequest): Promise<Rect[]> => {
+    }: TextViewBoxRequest): Promise<TextRun[]> => {
       if (!document) {
         return [];
       }
@@ -59,12 +59,12 @@ export function useTextBoxCache(document: PDFDocumentProxy | null) {
       }
 
       const loadDocument = document;
-      const promise = loadTextViewBoxes(page, geometry, effectiveRotate).then(
-        (boxes) => {
+      const promise = loadTextRuns(page, geometry, effectiveRotate).then(
+        (runs) => {
           if (documentRef.current === loadDocument) {
-            cacheRef.current.set(key, boxes);
+            cacheRef.current.set(key, runs);
           }
-          return boxes;
+          return runs;
         },
       );
 
@@ -80,7 +80,7 @@ export function useTextBoxCache(document: PDFDocumentProxy | null) {
     [document],
   );
 
-  return { getTextViewBoxes };
+  return { getTextRuns };
 }
 
 export type TextBoxCache = ReturnType<typeof useTextBoxCache>;

@@ -115,6 +115,7 @@ export {
   type GridSegment,
   type GridStyle,
   type Rect,
+  type TextRun,
   type SegmentRef,
   type ViewSize,
 } from "./types.ts";

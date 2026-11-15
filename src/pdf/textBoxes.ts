@@ -1,5 +1,6 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 
+import type { TextRun } from "../core/types.ts";
 import type { QuarterTurn } from "./rotation.ts";
 import {
   pdfPointToView,
@@ -9,8 +10,7 @@ import {
 
 /** PDF extracted text item used to build view-space boxes. */
 type PdfTextItem = {
-  /** Extracted string for this text run. Whitespace should be normalized when
-   * setting this (e.g. every whitespace character replaced with a normal ASCII space). */
+  /** Extracted string for this text run (pdf.js `item.str`). */
   str: string;
   /** Text matrix `[a, b, c, d, e, f]` in PDF user space; `(e, f)` is the baseline origin.
    * Same six numbers as Tm operand.
@@ -207,18 +207,18 @@ function textContentFromPdfJs(raw: PdfJsTextContentRaw): PdfTextContent {
   return { items, styles: raw.styles };
 }
 
-/** Loads extractable text as axis-aligned boxes in view space. */
-export async function loadTextViewBoxes(
+/** Loads extractable text runs: view-space box plus pdf.js string per item. */
+export async function loadTextRuns(
   page: PDFPageProxy,
   geometry: PageGeometry,
   effectiveRotate: QuarterTurn,
-): Promise<ViewTextBox[]> {
+): Promise<TextRun[]> {
   const raw = (await page.getTextContent({
     includeMarkedContent: false,
   })) as PdfJsTextContentRaw;
   const content = textContentFromPdfJs(raw);
 
-  const boxes: ViewTextBox[] = [];
+  const runs: TextRun[] = [];
   for (const item of content.items) {
     if (item.width === 0 && item.height === 0) {
       continue;
@@ -226,14 +226,13 @@ export async function loadTextViewBoxes(
     if (item.str.trim() === "") {
       continue;
     }
-    boxes.push(
-      textItemToViewBox(
-        geometry,
-        item,
-        styleForItem(content, item),
-        effectiveRotate,
-      ),
+    const box = textItemToViewBox(
+      geometry,
+      item,
+      styleForItem(content, item),
+      effectiveRotate,
     );
+    runs.push({ ...box, text: item.str });
   }
-  return boxes;
+  return runs;
 }

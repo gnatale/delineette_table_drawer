@@ -65,6 +65,9 @@ export type Rect = {
   yMax: number;
 };
 
+/** One pdf.js text run: view-space ink box plus the extracted string. */
+export type TextRun = Rect & { text: string };
+
 /**
  * Grid editor snapshot: all grids, global line style, and per-page rotation
  * corrections. `pageRotationOffsets[i]` is the user offset for page `i` (added

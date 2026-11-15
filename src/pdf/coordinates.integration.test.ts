@@ -13,7 +13,7 @@ import {
 } from "./pointer.ts";
 import { effectiveRotate, viewExtents } from "./rotation.ts";
 import { loadFixturePage } from "./test/loadFixturePage.ts";
-import { loadTextViewBoxes } from "./textBoxes.ts";
+import { loadTextRuns } from "./textBoxes.ts";
 import { pdfPointToView, viewSizeForPage } from "./viewSpace.ts";
 
 const EPS = 1e-4;
@@ -95,15 +95,15 @@ describe("text view boxes", () => {
     const page = await loadFixturePage(fixturePath(spec.fileName));
     const geometry = pageGeometryFromProxy(page);
     const rotation = effectiveRotate(geometry.pdfRotate, 0);
-    const boxes = await loadTextViewBoxes(page, geometry, rotation);
-    expect(boxes.length).toBeGreaterThan(0);
+    const runs = await loadTextRuns(page, geometry, rotation);
+    expect(runs.length).toBeGreaterThan(0);
     const baseline = spec.textBaseline!;
     const baselineView = pdfPointToView(
       geometry,
       { x: baseline.x, y: baseline.y },
       rotation,
     );
-    const union = boxes[0]!;
+    const union = runs[0]!;
     expect(union.xMin).toBeLessThanOrEqual(baselineView.x + 1);
     expect(union.xMax).toBeGreaterThanOrEqual(baselineView.x - 1);
     expect(union.yMin).toBeLessThanOrEqual(baselineView.y + 12);

@@ -1,7 +1,5 @@
 import { MIN_BOUNDARY_GAP_PT } from "../types.ts";
 
-export const OUTER_BORDER_PAD_PT = 4;
-
 export type SpanTooShort = {
   reason: "span_too_short";
   top: number;
@@ -18,10 +16,11 @@ function clamp(value: number, lo: number, hi: number): number {
 }
 
 /**
- * Builds horizontal boundaries for folded rows: 4 pt padded outers clamped to
- * the page, midpoint internals with minimum gap repair. Returns span_too_short
- * when the clamped outer span is shorter than rowCount times MIN_BOUNDARY_GAP_PT.
- * Throws when viewHeight is not finite or is negative, or when rows is empty.
+ * Builds horizontal boundaries for folded rows: outer borders on the first row's
+ * text top and last row's text bottom, clamped to the page; midpoint internals
+ * with minimum gap repair. Returns span_too_short when the clamped outer span
+ * is shorter than rowCount times MIN_BOUNDARY_GAP_PT. Throws when viewHeight
+ * is not finite or is negative, or when rows is empty.
  */
 export function rowBoundariesForFoldedRows(
   rows: readonly { textTop: number; textBottom: number }[],
@@ -37,10 +36,8 @@ export function rowBoundariesForFoldedRows(
   const R = rows.length;
   const first = rows[0]!;
   const last = rows[R - 1]!;
-  const unclampedTop = first.textTop - OUTER_BORDER_PAD_PT;
-  const unclampedBottom = last.textBottom + OUTER_BORDER_PAD_PT;
-  const top = clamp(unclampedTop, 0, viewHeight);
-  const bottom = clamp(unclampedBottom, 0, viewHeight);
+  const top = clamp(first.textTop, 0, viewHeight);
+  const bottom = clamp(last.textBottom, 0, viewHeight);
   const minSpan = R * MIN_BOUNDARY_GAP_PT;
   const span = bottom - top;
 

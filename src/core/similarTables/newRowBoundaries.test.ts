@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MIN_BOUNDARY_GAP_PT } from "../types.ts";
-import {
-  OUTER_BORDER_PAD_PT,
-  rowBoundariesForFoldedRows,
-} from "./newRowBoundaries.ts";
+import { rowBoundariesForFoldedRows } from "./newRowBoundaries.ts";
 
 describe("rowBoundariesForFoldedRows validation", () => {
   it("throws when viewHeight or rows is invalid", () => {
@@ -16,14 +13,14 @@ describe("rowBoundariesForFoldedRows validation", () => {
 });
 
 describe("rowBoundariesForFoldedRows geometry", () => {
-  it("places outer borders 4 pt outside first and last text", () => {
+  it("places outer borders on first and last row text", () => {
     const result = rowBoundariesForFoldedRows(
       [{ textTop: 10, textBottom: 20 }],
       100,
     );
     expect(result).toEqual({
       ok: true,
-      boundaries: [10 - OUTER_BORDER_PAD_PT, 20 + OUTER_BORDER_PAD_PT],
+      boundaries: [10, 20],
     });
   });
 
@@ -37,7 +34,7 @@ describe("rowBoundariesForFoldedRows geometry", () => {
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.boundaries).toEqual([0, 15, 34]);
+      expect(result.boundaries).toEqual([0, 15, 30]);
     }
   });
 
@@ -53,7 +50,7 @@ describe("rowBoundariesForFoldedRows geometry", () => {
       ok: false,
       reason: "span_too_short",
       top: 0,
-      bottom: 7,
+      bottom: 5,
       rowCount: 2,
       minSpan: 2 * MIN_BOUNDARY_GAP_PT,
     });
@@ -63,7 +60,7 @@ describe("rowBoundariesForFoldedRows geometry", () => {
     const result = rowBoundariesForFoldedRows(
       [
         { textTop: 0, textBottom: 2 },
-        { textTop: 3, textBottom: 5 },
+        { textTop: 3, textBottom: 8 },
       ],
       8,
     );

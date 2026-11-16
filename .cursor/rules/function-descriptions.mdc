@@ -15,6 +15,8 @@ The description must state **what** the function does and **any behavior that is
 - Edge cases (empty input, span larger than page, no-op when unchanged)
 - Deliberate product or math choices (midpoint split, minimum gap, alias unchanged arrays)
 
+**Do not** point readers at design docs: no section numbers (`§10`), no `docs/…` citations, no “per APPLY_SIMILAR_TABLES”. Say the rule in plain language in the JSDoc itself (or rely on the doc for the full spec). Same rule for JSDoc on exported types when you add or edit it next to a function API.
+
 Skip JSDoc only for anonymous callbacks and one-liners with no domain meaning (e.g. `(x) => x + 1` in a `map`).
 
 Model: `clampTranslationDelta` and `moveGrid` in `geometry.ts`, `splitColumnSpan` in `splitSpan.ts`, `usePdfPages.ts`, `PageCanvas.tsx`.
@@ -22,6 +24,10 @@ Model: `clampTranslationDelta` and `moveGrid` in `geometry.ts`, `splitColumnSpan
 ```typescript
 // ❌ BAD — no doc on a public edit op
 export function splitColumnSpan(grid: Grid, spanIndex: number): SplitSpanResult {
+
+// ❌ BAD — outsources meaning to the design doc
+/** Builds table ranges (§10). See APPLY_SIMILAR_TABLES.md. */
+export function tableRangesFromSpans(...): TableRange[] {
 
 // ✅ GOOD — purpose plus failure modes and remapping rule
 /** Inserts a vertical boundary at the span midpoint. Fails when the span is

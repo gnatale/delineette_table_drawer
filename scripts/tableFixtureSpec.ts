@@ -55,6 +55,13 @@ export const SIMPLE_TABLE_FIXTURE: TableFixtureSpec = {
   expectedRowMidpoint: 117.84,
 };
 
+const REPEATED_TABLE_WORDS: TableWordSpec[] = [
+  ...SIMPLE_TABLE_WORDS,
+  { text: "A3", x: 80, y: 580 },
+  { text: "B3", x: 260, y: 580 },
+  { text: "C3", x: 440, y: 580 },
+];
+
 /** Two portrait pages with the same table text for apply-similar-tables tests. */
 export const REPEATED_TABLE_FIXTURE: TableFixtureSpec = {
   fileName: "repeated-table.pdf",
@@ -62,8 +69,13 @@ export const REPEATED_TABLE_FIXTURE: TableFixtureSpec = {
   mediaHeight: 792,
   rotate: 0,
   fontSize: 12,
-  words: SIMPLE_TABLE_WORDS,
-  tablePdf: SIMPLE_TABLE_FIXTURE.tablePdf,
+  words: REPEATED_TABLE_WORDS,
+  tablePdf: {
+    xMin: SIMPLE_TABLE_FIXTURE.tablePdf.xMin,
+    xMax: SIMPLE_TABLE_FIXTURE.tablePdf.xMax,
+    yMin: 575,
+    yMax: SIMPLE_TABLE_FIXTURE.tablePdf.yMax,
+  },
   expectedColumnGutterCenters: SIMPLE_TABLE_FIXTURE.expectedColumnGutterCenters,
   expectedRowMidpoint: SIMPLE_TABLE_FIXTURE.expectedRowMidpoint,
 };

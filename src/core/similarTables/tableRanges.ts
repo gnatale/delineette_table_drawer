@@ -1,6 +1,7 @@
 import type { RecognizedSpan } from "./recognition.ts";
 
 export const MAX_UNMATCHED_PAGE_ROWS = 2;
+export const MIN_DATA_ROWS_TO_START_RANGE = 3;
 
 export type TableRangePart =
   | { kind: "recognized"; span: RecognizedSpan }
@@ -149,11 +150,30 @@ function rangeIsValid(parts: readonly TableRangePart[]): boolean {
   return true;
 }
 
+function spanAbuts(prev: RecognizedSpan, next: RecognizedSpan): boolean {
+  return next.start === prev.start + prev.length;
+}
+
 function scanChunks(chunks: readonly Chunk[]): TableRange[] {
   const ranges: TableRange[] = [];
   let parts: TableRangePart[] = [];
   let pending: number[] = [];
   let open = false;
+  let dataStarter: RecognizedSpan[] = [];
+
+  const clearDataStarter = () => {
+    dataStarter = [];
+  };
+
+  const openOnDataStarter = () => {
+    parts = dataStarter.map((span) => ({
+      kind: "recognized" as const,
+      span,
+    }));
+    clearDataStarter();
+    open = true;
+    pending = [];
+  };
 
   const closeAndEmit = () => {
     pending = [];
@@ -166,6 +186,7 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 
   for (const chunk of chunks) {
     if (chunk.kind === "headerBlock") {
+      clearDataStarter();
       if (open) {
         closeAndEmit();
       }
@@ -179,9 +200,17 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 
     if (chunk.kind === "data") {
       if (!open) {
-        parts = [{ kind: "recognized", span: chunk.span }];
-        open = true;
-        pending = [];
+        const span = chunk.span;
+        if (
+          dataStarter.length > 0 &&
+          !spanAbuts(dataStarter[dataStarter.length - 1]!, span)
+        ) {
+          clearDataStarter();
+        }
+        dataStarter.push(span);
+        if (dataStarter.length >= MIN_DATA_ROWS_TO_START_RANGE) {
+          openOnDataStarter();
+        }
       } else {
         for (const pageRowIndex of pending) {
           parts.push({ kind: "unmatched", pageRowIndex });
@@ -193,6 +222,7 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
     }
 
     if (!open) {
+      clearDataStarter();
       continue;
     }
     pending.push(chunk.pageRowIndex);
@@ -212,10 +242,12 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 }
 
 /**
- * Groups recognized spans into candidate table ranges. Header blocks
- * are consecutive matches for source rows `0 .. H - 1`. Data rows may start a
- * range without a header when `H ≥ 1`. At most `MAX_UNMATCHED_PAGE_ROWS`
- * unmatched page rows may sit between recognized data rows inside one range.
+ * Groups recognized spans into candidate table ranges. Header blocks are
+ * consecutive matches for source rows `0 .. H - 1` and may start a range alone.
+ * Without a header block, at least `MIN_DATA_ROWS_TO_START_RANGE` abutting
+ * recognized data spans are required to open a range. At most
+ * `MAX_UNMATCHED_PAGE_ROWS` unmatched page rows may sit between recognized
+ * rows inside an open range.
  */
 export function tableRangesFromSpans(
   spans: readonly RecognizedSpan[],

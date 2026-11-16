@@ -8,7 +8,7 @@
 
 ## 1. Goal
 
-After the user builds and edits one table grid, they mark a prefix of its table rows as the header and then apply that grid to similar tables on other pages. The prefix starts at row 0 and is a run of consecutive rows. It can be several rows, one row, or empty. Each accepted match becomes an ordinary `Grid`: same column x positions as the source, horizontal lines taken from the matched page rows, removed segments copied by the rules in §13. A similar table can start at a matching data row even when the source has a header. A header on a new table is recognized only when every header row appears, in that same order (§10). Existing edit, undo, save, and export behavior applies to the new grids without change.
+After the user builds and edits one table grid, they mark a prefix of its table rows as the header and then apply that grid to similar tables on other pages. The prefix starts at row 0 and is a run of consecutive rows. It can be several rows, one row, or empty. Each accepted match becomes an ordinary `Grid`: same column x positions as the source, horizontal lines taken from the matched page rows, removed segments copied by the rules in §13. A similar table can start at three consecutive matching data rows even when the source has a header; a single matching data row does not start a table. A header on a new table is recognized only when every header row appears, in that same order (§10). Existing edit, undo, save, and export behavior applies to the new grids without change.
 
 The search compares **page rows**, not whole tables. A page row is one band of text across the full page width. A table row in a grid may cover one page row or several.
 
@@ -85,7 +85,7 @@ A new grid produced by apply gets one list per table row it built:
 | Matched to source row `s`       | a copy of `rowCategories[s]` |
 | Unmatched page row              | `["data"]`                   |
 
-The header groups are a prefix of the new grid only when the range began with a header block. Then `H` on the new grid equals the source `H`. A range that began on a data row has no header row. Unmatched rows occur only below a header prefix, or anywhere below the first row when the range has no header.
+The header groups are a prefix of the new grid only when the range began with a header block. Then `H` on the new grid equals the source `H`. A range that began on three consecutive data rows has no header row. Unmatched rows occur only below a header prefix, or anywhere below the first row when the range has no header.
 
 The project file stays version 1. `rowCategories` is optional on load. Missing means the default above. Save always writes it.
 
@@ -223,20 +223,20 @@ Search each same-width page independently, top to bottom. A **range** is a conti
 
 Let `H` be the source header prefix length.
 
-Constants: unmatched gap at most `2` page rows (`MAX_UNMATCHED_PAGE_ROWS = 2`) inside the data portion.
+Constants: unmatched gap at most `2` page rows (`MAX_UNMATCHED_PAGE_ROWS = 2`) inside an open range; at least `3` abutting recognized data rows (`MIN_DATA_ROWS_TO_START_RANGE = 3`) to open a range without a header block.
 
 **Recognized spans** come from §9. Each span is `N(s)` consecutive page rows labeled with one source row `s`. Spans do not overlap.
 
 **Header block.** Used when `H ≥ 1`. A header block is a run of recognized spans for source rows `0, 1, …, H - 1` in that order. The page rows of one span begin immediately after the previous span: no free page row and no other span between them. The spans cannot skip a header row or swap two header rows. A header row with `N(s) = 0` has no joined vector, so no header block can be formed. A run that matches row 0 and then row 2, skipping row 1, is not a header block.
 
-**When `H ≥ 1`.** A range can start in either of two ways. A recognized data row (source row `≥ H`) starts a range on its own, so a similar table does not need a header. A header block also starts a range, and it ends any range already open: the open range closes at its last recognized row, trailing unmatched rows are discarded, and the header block is the start of the next range. Scan from the top of the page.
+**When `H ≥ 1`.** A range can start in either of two ways. A header block starts a range on its own and ends any range already open: the open range closes at its last recognized row, trailing unmatched rows are discarded, and the header block is the start of the next range. Without a header block, three consecutive recognized data rows (source row `≥ H`) start a range, so a similar table does not need a header but needs a short run of matching body rows. Each counted data row is one recognized span; the three spans must abut on the page with no unmatched page row between them. One or two recognized data rows do not start a range. An unmatched page row while no range is open clears any partial data run. Scan from the top of the page.
 
-- After a range has started, extend it through recognized data rows. A page row that recognizes no data row is unmatched.
+- After a range has started, extend it through recognized data rows, including a single recognized data row. A page row that recognizes no data row is unmatched.
 - The range ends immediately before the next header block.
 - A page row that would match a header row, but is not inside a completed header block, does not count as a data row. It counts as unmatched for the gap rule.
 - Page rows that recognize neither a data row nor a header block are not a table.
 
-**When `H = 0`.** There is no header block. Every source row is a data row. A range starts at the first recognized source row and extends through later recognized source rows.
+**When `H = 0`.** There is no header block. Every source row is a data row. A range starts at the first of three abutting recognized data rows and extends through later recognized data rows. One or two recognized data rows do not start a range. An unmatched page row while no range is open clears any partial data run.
 
 **Data gap, for both values of `H`.** While extending a range, an unmatched page row goes to a pending list. A pending list of length ≤ 2 is kept when the next page rows recognize a data row. A third unmatched page row closes the range at the last recognized row and discards the pending rows. The same close-and-discard happens for unmatched rows still pending after the last page row. A closed range starts and ends on a recognized row.
 
@@ -364,8 +364,8 @@ Removals on the new grid:
 - Page rows span the full width. A second table beside the source changes the vector. Apply will not place columns at a new x.
 - Equal slices inside a pdf.js run mis-place wide and narrow glyphs. The threshold has to absorb that.
 - Every table row on a generated grid is `header` or `data`. An unmatched page row kept in the range is `data`, so a later apply from that grid uses it as a data exemplar. It still has no source row, so it copies no removed segments (§13).
-- When `H ≥ 1`, a header on a new table is the full prefix in order. A body that repeats without that prefix is still a table, and its rows are data. A partial header does not start a table and does not count as a data row. A marked header row with no page row forms no header block.
-- When `H = 0`, stacked tables separate only where more than two consecutive page rows fail the threshold.
+- When `H ≥ 1`, a header on a new table is the full prefix in order. A body that repeats without that prefix is still a table when at least three consecutive data rows match, and its rows are data. One or two matching data rows do not start a table. A partial header does not start a table and does not count as a data row. A marked header row with no page row forms no header block.
+- When `H = 0`, a table needs three abutting matching data rows to start. Stacked tables also separate where more than two consecutive page rows fail the threshold inside an open range, or where an unmatched page row breaks a would-be triple before the range opens.
 - A source row with `N` exemplars is recognized only when a window of `N` joined page rows clears the threshold against that row’s joined vector. A similar cell with fewer or more wrapped lines is scored against source rows of that other length. Longer rows claim their page rows before shorter rows run.
 - Candidates that overlap an existing grid are dropped as a whole. A partial overlap drops the whole new table.
 
@@ -378,8 +378,8 @@ Unit tests live next to `src/core/similarTables/`, with synthetic runs and no pd
 - Clustering uses anchors, full-page x, and does not merge for the minimum gap.
 - Bins: letters, digits, mixed bins, spaces, concatenation order, equal length on equal page width.
 - Tie break among source rows of the same length picks the higher cosine, then the smaller `tableRowIndex`. A zero joined vector does not match.
-- Range, `H ≥ 1`: a header block is recognized spans for source rows `0 .. H - 1` in order with nothing between them. Skipping or swapping a header row does not start a block. A recognized data row starts a range with no header. Data rows extend a range. The next full header block closes the open range and starts a new one. A partial header does not start a range and does not count as data. A header row with no exemplar forms no block.
-- Range, `H = 0`: gap of 2 stays inside; gap of 3 splits; a trailing gap is dropped; a range may be a single data match.
+- Range, `H ≥ 1`: a header block is recognized spans for source rows `0 .. H - 1` in order with nothing between them. Skipping or swapping a header row does not start a block. Three abutting recognized data rows start a range with no header; one or two do not. Data rows extend an open range. The next full header block closes the open range and starts a new one. A partial header does not start a range and does not count as data. A header row with no exemplar forms no block.
+- Range, `H = 0`: three abutting recognized data rows open a range; one or two do not. Gap of 2 stays inside an open range; gap of 3 splits; a trailing gap is dropped; a lone data row after a close does not open another range.
 - Recognition: lengths run from the largest `N` down to 1. A hit moves the window by `N`. A miss moves it by one page row. A shorter length does not reuse page rows a longer length took. Joined vectors follow top-to-bottom exemplar order. An unmatched page row kept in the range is its own table row.
 - Outer borders on first and last row text (clamped to the page), midpoint internal lines, and minimum-gap rejection.
 - Vertical copies follow the source row. A horizontal segment at column `c` is removed when the upper new row matches a source row with that segment removed below it and the lower new row matches a source row with that segment removed above it. Those source rows need not be neighbors. Two new rows that match one source row keep the line between them unless that source row has both its upper and lower segments removed there. Outer horizontal borders stay. An unmatched row on either side keeps the segment.
@@ -401,7 +401,7 @@ Each step below gets its own detailed plan later. A step lands with the tests th
 | 3   | Page rows                      | Shared anchor-clustering helper in `core`, used by `suggestGridFromText` and by this feature (§6). Page-row rectangles span the full page width and are not merged for the minimum gap. Synthetic runs only.                                                                                   |
 | 4   | Row vectors                    | Bin width from the source page, three concatenated masks, character classes (§7).                                                                                                                                                                                                              |
 | 5   | Recognition                    | Exemplars from categorized table rows (§8). Joined row vectors, longest length first, sliding window, cosine threshold, tie break by cosine then upper source row (§9).                                                                                                                        |
-| 6   | Table ranges                   | Header blocks in order. A range may start on a data row when `H ≥ 1`. Gap of at most two unmatched page rows. `H = 0` treats every source row as data (§10).                                                                                                                                   |
+| 6   | Table ranges                   | Header blocks in order. A range may start on three abutting data rows when `H ≥ 1`. Gap of at most two unmatched page rows inside an open range. `H = 0` requires three abutting data rows to open (§10).                                                                                      |
 | 7   | New grid geometry              | One table row per recognized run (§11). Column x copied from the source. Internal lines at midpoints. Outer borders on first and last row text. Discard a candidate whose outer span is shorter than `R * MIN_BOUNDARY_GAP_PT` (§12). Removed segments (§13). Categories on the new rows (§4). |
 | 8   | Apply operation                | `src/core/similarTables/` assembled behind one export from `core/index.ts` (§15). Same view width only. Drop a candidate whose box overlaps an existing grid or a candidate already accepted in the run (§14). New grid ids.                                                                   |
 | 9   | Header handle and apply button | Handle on the selected grid, snapping to a row boundary (§3). Apply button. Load runs for same-width pages. Releasing the handle is one undo step. A run that adds grids is one undo step.                                                                                                     |

@@ -67,15 +67,13 @@ describe("applySimilarTables integration", () => {
       return;
     }
 
+    const rowCount = suggested.rowBoundaries.length - 1;
     const source: Grid = {
       id: "source",
       pageIndex: 0,
       colBoundaries: suggested.colBoundaries,
       rowBoundaries: suggested.rowBoundaries,
-      rowCategories: rowCategoriesForHeaderPrefix(
-        suggested.rowBoundaries.length - 1,
-        0,
-      ),
+      rowCategories: rowCategoriesForHeaderPrefix(rowCount, 0),
       removedSegments: [],
     };
 
@@ -109,5 +107,6 @@ describe("applySimilarTables integration", () => {
       pageIndex: 1,
       colBoundaries: source.colBoundaries,
     });
+    expect(added[0]!.rowBoundaries.length - 1).toBe(rowCount);
   });
 });

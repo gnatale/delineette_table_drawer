@@ -1,16 +1,5 @@
+import { median } from "./median.ts";
 import type { Rect } from "./types.ts";
-
-function median(values: number[]): number {
-  if (values.length === 0) {
-    return 0;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) {
-    return sorted[mid]!;
-  }
-  return (sorted[mid - 1]! + sorted[mid]!) / 2;
-}
 
 function anchorY(item: Rect): number {
   return (item.yMin + item.yMax) / 2;
@@ -40,7 +29,9 @@ export function clusterRows<T extends Rect>(items: readonly T[]): T[][] {
     return [];
   }
   const heights = items.map((item) => item.yMax - item.yMin);
-  const tolerance = Math.max(2, 0.35 * median(heights));
+  // `items` is non-empty here, so `heights` has at least one sample.
+  const heightMedian = median(heights)!;
+  const tolerance = Math.max(2, 0.35 * heightMedian);
   const sorted = [...items].sort(
     (a, b) => anchorY(a) - anchorY(b) || a.xMin - b.xMin,
   );

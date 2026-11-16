@@ -1,0 +1,23 @@
+---
+description: Reuse shared math and utility helpers; do not copy duplicate implementations
+globs: src/**/*.ts
+alwaysApply: false
+---
+
+# Shared helpers
+
+Before adding a small pure function (median, clamp, overlap tests, etc.), search `src/` for an existing implementation. If the same logic already exists, **import and reuse** it or extend a shared module under `src/core/` (e.g. `median.ts`) instead of copying the function into another file.
+
+- One definition per algorithm in the codebase unless there is a documented, behavior-level reason to differ (e.g. different empty-input semantics should be handled at the call site with `median(xs) ?? fallback`, not a second `median` copy).
+- When you extract a duplicate into a shared module, add or extend unit tests next to that module.
+- Feature subfolders (`src/core/similarTables/`, `src/ui/…`) should import cross-cutting math from `src/core/`, not reimplement it locally.
+
+```typescript
+// ❌ BAD — second private median in a feature module
+function median(values: number[]): number | null {
+  /* … */
+}
+
+// ✅ GOOD
+import { median } from "../median.ts";
+```

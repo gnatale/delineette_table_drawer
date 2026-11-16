@@ -119,3 +119,8 @@ export {
   type SegmentRef,
   type ViewSize,
 } from "./types.ts";
+export {
+  applySimilarTables,
+  type ApplySimilarTablesInput,
+  type ApplySimilarTablesPage,
+} from "./similarTables/applySimilarTables.ts";

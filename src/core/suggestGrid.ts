@@ -1,4 +1,5 @@
 import { clusterRows, hasPositiveArea } from "./clusterRows.ts";
+import { rectsOverlapPositive } from "./rects.ts";
 import { MIN_BOUNDARY_GAP_PT, type Rect } from "./types.ts";
 
 export type SuggestGridFromTextFailure =
@@ -26,14 +27,6 @@ function assertFiniteBbox(bbox: Rect): void {
   ) {
     throw new RangeError("bbox must have finite coordinates");
   }
-}
-
-/** Returns true if the rectangles overlap and the overlap is strictly
- * positive (i.e. not just touching). */
-function rectsOverlapPositive(a: Rect, b: Rect): boolean {
-  const w = Math.min(a.xMax, b.xMax) - Math.max(a.xMin, b.xMin);
-  const h = Math.min(a.yMax, b.yMax) - Math.max(a.yMin, b.yMin);
-  return w > 0 && h > 0;
 }
 
 function unionBox(items: readonly Rect[]): Rect {

@@ -45,3 +45,14 @@ export function replaceGridInState(
   grids[index] = nextGrid;
   return { ...state, grids };
 }
+
+/** Appends grids in one snapshot; returns the same state when `grids` is empty. */
+export function appendGrids(state: EditorState, grids: Grid[]): EditorState {
+  if (grids.length === 0) {
+    return state;
+  }
+  return {
+    ...state,
+    grids: [...state.grids, ...grids],
+  };
+}

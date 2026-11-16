@@ -1,3 +1,4 @@
+import { headerPrefixLength } from "../../core/rowCategories.ts";
 import { enumerateSegments } from "../../core/segments.ts";
 import { segmentRefsEqual } from "../../core/validations.ts";
 import type { Grid, GridStyle, Rect, SegmentRef } from "../../core/types.ts";
@@ -60,6 +61,14 @@ export type SelectionChrome = {
   columnTicks: { x: number; y1: number; y2: number }[];
   /** Small horizontal segments on each row boundary, centered on the grid. */
   rowTicks: { y: number; x1: number; x2: number }[];
+  /** Draggable header prefix control on the grid's left edge; omitted when unselected. */
+  headerHandle: {
+    y: number;
+    xMin: number;
+    xMax: number;
+    thickness: number;
+    prefix: number;
+  } | null;
 };
 
 function segmentKey(gridId: string, ref: SegmentRef): string {
@@ -174,6 +183,19 @@ export function selectionChromeForPage(
         }
       : null;
 
+  const prefix = headerPrefixLength(grid.rowCategories);
+  const headerY = grid.rowBoundaries[prefix];
+  const headerHandle =
+    handleSize > 0 && headerY !== undefined
+      ? {
+          y: headerY,
+          xMin: xMin,
+          xMax: xMin + handleSize * 2,
+          thickness: Math.max(4, handleSize * 0.5),
+          prefix,
+        }
+      : null;
+
   return {
     xMin,
     yMin,
@@ -183,6 +205,7 @@ export function selectionChromeForPage(
     selectionHandle,
     columnTicks,
     rowTicks,
+    headerHandle,
   };
 }
 

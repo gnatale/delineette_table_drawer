@@ -128,6 +128,37 @@ describe("hitTestSelect", () => {
   });
 });
 
+const threeRowGrid: Grid = {
+  id: "g3",
+  pageIndex: 0,
+  colBoundaries: [0, 100],
+  rowBoundaries: [0, 40, 80, 120],
+  rowCategories: defaultRowCategories(3),
+  removedSegments: [],
+};
+
+describe("header handle hit test", () => {
+  it("prefers the header handle over a row boundary on the same line", () => {
+    const handleSize = 4;
+    const selection = {
+      gridId: "g3",
+      rowStart: 0,
+      rowEnd: 0,
+      columnStart: 0,
+      columnEnd: 0,
+    };
+    const hit = hitTestSelect(
+      { x: 5, y: 40 },
+      [threeRowGrid],
+      0,
+      2,
+      selection,
+      handleSize,
+    );
+    expect(hit).toEqual({ kind: "header-handle", gridId: "g3" });
+  });
+});
+
 describe("selection handle hit test", () => {
   it("prefers the handle over a boundary at the selection corner", () => {
     const handleSize = 4;

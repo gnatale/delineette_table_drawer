@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid, SegmentRef } from "../../core/types.ts";
-import { paintSegments, segmentIsOnSelectedRange } from "./overlayPaint.ts";
+import {
+  paintSegments,
+  segmentIsOnSelectedRange,
+  selectionChromeForPage,
+} from "./overlayPaint.ts";
 
 function grid(overrides: Partial<Grid> = {}): Grid {
   const rowBoundaries = overrides.rowBoundaries ?? [0, 80, 160];
@@ -83,6 +87,35 @@ describe("segmentIsOnSelectedRange", () => {
           segment.y2 === 80,
       ),
     ).toBe(false);
+  });
+
+  it("places the header handle on the boundary under the first row by default", () => {
+    const rowBoundaries = [10, 50, 90];
+    const chrome = selectionChromeForPage(
+      [grid({ rowBoundaries })],
+      0,
+      rangeSelection,
+      8,
+    );
+    expect(chrome?.headerHandle?.y).toBe(50);
+    expect(chrome?.headerHandle?.prefix).toBe(1);
+  });
+
+  it("places the header handle on the top border when H is zero", () => {
+    const rowBoundaries = [10, 50, 90];
+    const chrome = selectionChromeForPage(
+      [
+        grid({
+          rowBoundaries,
+          rowCategories: [["data"], ["data"]],
+        }),
+      ],
+      0,
+      rangeSelection,
+      8,
+    );
+    expect(chrome?.headerHandle?.y).toBe(10);
+    expect(chrome?.headerHandle?.prefix).toBe(0);
   });
 
   it("does not highlight edges when selection is on another page", () => {

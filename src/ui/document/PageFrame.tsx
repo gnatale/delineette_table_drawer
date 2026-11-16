@@ -21,6 +21,8 @@ type PageFrameProps = {
   textBoxCache: TextBoxCache;
   spaceHeldRef: RefObject<boolean>;
   onPageBackgroundSelect?: (pageIndex: number) => void;
+  onApplySimilarTables: () => void;
+  applyingSimilarTables: boolean;
 };
 
 /** One PDF page with aligned canvas and grid overlay. */
@@ -35,6 +37,8 @@ export function PageFrame({
   textBoxCache,
   spaceHeldRef,
   onPageBackgroundSelect,
+  onApplySimilarTables,
+  applyingSimilarTables,
 }: PageFrameProps) {
   const frame = usePageFrame(page, scale, rotationOffset);
   const overlay = usePageOverlay({
@@ -92,6 +96,8 @@ export function PageFrame({
           onMergeCells={session.onMergeCells}
           onUnmergeCells={session.onUnmergeCells}
           onDeleteGrid={session.onDeleteGrid}
+          onApplySimilarTables={onApplySimilarTables}
+          applyingSimilarTables={applyingSimilarTables}
         />
       ) : null}
     </div>

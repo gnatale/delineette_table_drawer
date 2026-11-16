@@ -97,11 +97,13 @@ export {
 } from "./history.ts";
 export {
   defaultRowCategories,
+  gridWithHeaderPrefix,
   headerPrefixLength,
   ROW_CATEGORY_DATA,
   ROW_CATEGORY_HEADER,
   rowCategoriesAfterRowRemove,
   rowCategoriesAfterRowSplit,
+  rowCategoriesForHeaderPrefix,
   validateRowCategories,
   type RowCategoriesValidationFailure,
   type RowCategoriesValidationResult,

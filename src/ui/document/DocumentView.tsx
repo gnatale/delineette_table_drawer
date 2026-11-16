@@ -16,6 +16,7 @@ import { useDocumentPan } from "./useDocumentPan.ts";
 import { useDocumentZoom } from "./useDocumentZoom.ts";
 import { PAGE_STACK_PADDING_PX } from "./pageStackConstants.ts";
 import { scrollTopForPage } from "./pageStackLayout.ts";
+import { useApplySimilarTables } from "./useApplySimilarTables.ts";
 import { usePageStackWindow } from "./usePageStackWindow.ts";
 import type { QuarterTurn } from "../../pdf/rotation.ts";
 import "./DocumentView.css";
@@ -76,6 +77,15 @@ export function DocumentView({
     onScaleChange,
   );
   const pan = useDocumentPan(scrollRef);
+
+  const { onApplySimilarTables, applyingSimilarTables } = useApplySimilarTables(
+    {
+      document,
+      pages,
+      textBoxCache,
+      editorSession,
+    },
+  );
 
   const selectedPageIndex = useMemo(() => {
     const sel = editorSession.selection;
@@ -210,6 +220,8 @@ export function DocumentView({
                 textBoxCache={textBoxCache}
                 spaceHeldRef={pan.spaceHeldRef}
                 onPageBackgroundSelect={onPageBackgroundSelect}
+                onApplySimilarTables={onApplySimilarTables}
+                applyingSimilarTables={applyingSimilarTables}
               />
             );
           })}

@@ -96,6 +96,24 @@ export function PageOverlay({
               vectorEffect="non-scaling-stroke"
             />
           )}
+          {selectionChrome.headerHandle && (
+            <rect
+              className="page-overlay__header-handle"
+              data-header-handle="true"
+              data-header-prefix={selectionChrome.headerHandle.prefix}
+              x={selectionChrome.headerHandle.xMin}
+              y={
+                selectionChrome.headerHandle.y -
+                selectionChrome.headerHandle.thickness / 2
+              }
+              width={
+                selectionChrome.headerHandle.xMax -
+                selectionChrome.headerHandle.xMin
+              }
+              height={selectionChrome.headerHandle.thickness}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </g>
       )}
       {pointerHitHighlight && (

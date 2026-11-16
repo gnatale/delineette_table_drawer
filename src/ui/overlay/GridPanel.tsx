@@ -23,6 +23,8 @@ type GridPanelProps = {
   onMergeCells: () => void;
   onUnmergeCells: () => void;
   onDeleteGrid: () => void;
+  onApplySimilarTables: () => void;
+  applyingSimilarTables: boolean;
 };
 
 function selectionRange(selection: GridSelection): CellRange {
@@ -56,6 +58,8 @@ export function GridPanel({
   onMergeCells,
   onUnmergeCells,
   onDeleteGrid,
+  onApplySimilarTables,
+  applyingSimilarTables,
 }: GridPanelProps) {
   const rowCount = grid.rowBoundaries.length - 1;
   const columnCount = grid.colBoundaries.length - 1;
@@ -143,6 +147,18 @@ export function GridPanel({
           onClick={onRemoveColumn}
         >
           Remove column
+        </button>
+        <button
+          type="button"
+          className="grid-panel-button"
+          title="Search other pages with the same width and add matching table grids"
+          disabled={applyingSimilarTables}
+          data-panel-action="apply-similar-tables"
+          onClick={() => {
+            void onApplySimilarTables();
+          }}
+        >
+          Apply grid to similar tables
         </button>
         <button
           type="button"

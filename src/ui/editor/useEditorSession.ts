@@ -13,6 +13,7 @@ import {
   deleteGrid,
   dragBoundary,
   finishGesture,
+  gridWithHeaderPrefix,
   moveGrid,
   removeColumnSpan,
   removeRowSpan,
@@ -37,7 +38,11 @@ import {
   type History,
   type ViewSize,
 } from "../../core/index.ts";
-import { emptyEditorState, replaceGridInState } from "./editorSessionState.ts";
+import {
+  appendGrids,
+  emptyEditorState,
+  replaceGridInState,
+} from "./editorSessionState.ts";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 import { effectiveGridSelection } from "./effectiveGridSelection.ts";
 
@@ -150,6 +155,16 @@ export function useEditorSession(
     });
   }, []);
 
+  const insertGrids = useCallback((grids: Grid[]) => {
+    setHistory((prev) => {
+      const next = appendGrids(prev.present, grids);
+      if (next === prev.present) {
+        return prev;
+      }
+      return commit(prev, next);
+    });
+  }, []);
+
   const applyCreateGridResult = useCallback(
     (result: CreateGridResult) => {
       if (!result.ok) {
@@ -227,6 +242,15 @@ export function useEditorSession(
     ) => {
       previewGridUpdate(gridId, () =>
         dragBoundary(startGrid, axis, boundaryIndex, newCoordinate, view),
+      );
+    },
+    [previewGridUpdate],
+  );
+
+  const onSetHeaderPrefix = useCallback(
+    (gridId: string, headerLength: number) => {
+      previewGridUpdate(gridId, (grid) =>
+        gridWithHeaderPrefix(grid, headerLength),
       );
     },
     [previewGridUpdate],
@@ -450,6 +474,7 @@ export function useEditorSession(
     setSelection,
     newGridId,
     insertGrid,
+    insertGrids,
     tryCreateGrid,
     tryCreateUniformGrid,
     applyCreateGridResult,
@@ -459,6 +484,7 @@ export function useEditorSession(
     onMoveGrid,
     onNudgeGrid,
     onDragBoundary,
+    onSetHeaderPrefix,
     onSplitRow,
     onSplitColumn,
     onRemoveRow,

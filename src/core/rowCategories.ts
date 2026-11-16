@@ -1,3 +1,5 @@
+import type { Grid } from "./types.ts";
+
 export const ROW_CATEGORY_HEADER = "header" as const;
 export const ROW_CATEGORY_DATA = "data" as const;
 
@@ -86,4 +88,39 @@ export function rowCategoriesAfterRowRemove(
   spanIndex: number,
 ): string[][] {
   return gridRowCategories.filter((_, i) => i !== spanIndex);
+}
+
+/** Builds row categories with `headerLength` leading header rows and the rest data. */
+export function rowCategoriesForHeaderPrefix(
+  rowCount: number,
+  headerLength: number,
+): string[][] {
+  const categories: string[][] = [];
+  for (let r = 0; r < rowCount; r++) {
+    categories.push([
+      r < headerLength ? ROW_CATEGORY_HEADER : ROW_CATEGORY_DATA,
+    ]);
+  }
+  return categories;
+}
+
+/**
+ * Sets the header prefix to `headerLength` rows (`H`). Returns the same grid
+ * when the prefix length is unchanged. Throws when `headerLength` is outside
+ * `0 .. row count`.
+ */
+export function gridWithHeaderPrefix(grid: Grid, headerLength: number): Grid {
+  const rowCount = grid.rowBoundaries.length - 1;
+  if (headerLength < 0 || headerLength > rowCount) {
+    throw new RangeError(
+      `headerLength must be between 0 and ${rowCount} (inclusive)`,
+    );
+  }
+  if (headerPrefixLength(grid.rowCategories) === headerLength) {
+    return grid;
+  }
+  return {
+    ...grid,
+    rowCategories: rowCategoriesForHeaderPrefix(rowCount, headerLength),
+  };
 }

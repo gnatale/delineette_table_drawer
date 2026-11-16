@@ -38,6 +38,7 @@ import {
   selectionChromeForPage,
   type PointerHitHighlight,
 } from "./overlayPaint.ts";
+import { snapHeaderBoundaryIndex } from "./headerHandleSnap.ts";
 
 type UsePageOverlayArgs = {
   page: PDFPageProxy;
@@ -85,6 +86,13 @@ type GestureState =
       gridId: string;
       anchorRow: number;
       anchorColumn: number;
+      scale: number;
+    }
+  | {
+      kind: "header-handle";
+      pointerId: number;
+      gridId: string;
+      startGrid: Grid;
       scale: number;
     };
 
@@ -154,7 +162,11 @@ export function usePageOverlay({
   useEffect(() => {
     return () => {
       const gesture = gestureRef.current;
-      if (gesture?.kind === "move" || gesture?.kind === "boundary") {
+      if (
+        gesture?.kind === "move" ||
+        gesture?.kind === "boundary" ||
+        gesture?.kind === "header-handle"
+      ) {
         sessionRef.current.endGesture();
       }
       gestureRef.current = null;
@@ -314,8 +326,9 @@ export function usePageOverlay({
    * 4. Select tool, no hit — page background click: clears grid selection,
    *    `onPageBackgroundSelect`, releases capture.
    * 5. Select tool, selection-handle hit — starts range-resize gesture (no undo).
-   * 6. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
-   * 7. Select tool, interior hit — sets span selection and starts move-grid gesture.
+   * 6. Select tool, header-handle hit — starts header-prefix gesture (one undo on up).
+   * 7. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
+   * 8. Select tool, interior hit — sets span selection and starts move-grid gesture.
    */
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -390,6 +403,23 @@ export function usePageOverlay({
           gridId: hit.gridId,
           anchorRow: selected.rowStart,
           anchorColumn: selected.columnStart,
+          scale,
+        };
+        return;
+      }
+
+      if (hit.kind === "header-handle") {
+        const grid = grids.find((entry) => entry.id === hit.gridId);
+        if (!grid) {
+          cancelGesture(event);
+          return;
+        }
+        session.beginGesture();
+        gestureRef.current = {
+          kind: "header-handle",
+          pointerId: event.pointerId,
+          gridId: hit.gridId,
+          startGrid: grid,
           scale,
         };
         return;
@@ -540,6 +570,15 @@ export function usePageOverlay({
         return;
       }
 
+      if (gesture.kind === "header-handle") {
+        const headerLength = snapHeaderBoundaryIndex(
+          point.y,
+          gesture.startGrid.rowBoundaries,
+        );
+        session.onSetHeaderPrefix(gesture.gridId, headerLength);
+        return;
+      }
+
       const newCoordinate = gesture.axis === "column" ? point.x : point.y;
       session.onDragBoundary(
         gesture.gridId,
@@ -618,7 +657,9 @@ export function usePageOverlay({
       ? "page-overlay--create"
       : pointerHit?.kind === "selection-handle"
         ? "page-overlay--selection-handle"
-        : "page-overlay--select";
+        : pointerHit?.kind === "header-handle"
+          ? "page-overlay--header-handle"
+          : "page-overlay--select";
 
   return {
     pageIndex: frame.pageIndex,

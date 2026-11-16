@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 import { MIN_BOUNDARY_GAP_PT } from "../src/core/types.ts";
 import {
+  REPEATED_TABLE_FIXTURE,
   SIMPLE_TABLE_FIXTURE,
   tableFixturePath,
 } from "../scripts/tableFixtureSpec.ts";
@@ -596,4 +597,139 @@ test("sticky grid panel stays in the viewport when the page is scrolled right", 
   expect(anchorBox!.x).toBeLessThan(scrollBox!.x);
   expect(panelBox!.x).toBeGreaterThanOrEqual(scrollBox!.x - 2);
   expect(panelBox!.x).toBeLessThan(scrollBox!.x + 20);
+});
+
+async function createUniformGrid3x3(page: Page) {
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "3",
+    columns: "3",
+  });
+  await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 400, y: 500 });
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 150, y: 280 });
+}
+
+async function readHeaderHandle(page: Page, pageIndex = 0) {
+  const overlay = pageOverlay(page, pageIndex);
+  const handle = overlay.locator('[data-header-handle="true"]');
+  const prefix = Number(await handle.getAttribute("data-header-prefix"));
+  const y = Number(await handle.getAttribute("y"));
+  const height = Number(await handle.getAttribute("height"));
+  const x = Number(await handle.getAttribute("x"));
+  const width = Number(await handle.getAttribute("width"));
+  const gridTopY = Number(
+    await overlay.locator(".page-overlay__selection-bbox").getAttribute("y"),
+  );
+  return {
+    prefix,
+    boundaryY: y + height / 2,
+    dragX: x + width / 2,
+    gridTopY,
+  };
+}
+
+test("header handle defaults to one header row and snaps on drag", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid3x3(page);
+
+  const initial = await readHeaderHandle(page, 0);
+  expect(initial.prefix).toBe(1);
+  expect(initial.boundaryY).toBeCloseTo(300, 0);
+
+  await dragInViewSpace(
+    page,
+    0,
+    { x: initial.dragX, y: initial.boundaryY },
+    { x: initial.dragX, y: 400 },
+  );
+  const twoHeaders = await readHeaderHandle(page, 0);
+  expect(twoHeaders.prefix).toBe(2);
+  expect(twoHeaders.boundaryY).toBeCloseTo(400, 0);
+
+  await dragInViewSpace(
+    page,
+    0,
+    { x: twoHeaders.dragX, y: twoHeaders.boundaryY },
+    { x: twoHeaders.dragX, y: twoHeaders.gridTopY },
+  );
+  const noHeader = await readHeaderHandle(page, 0);
+  expect(noHeader.prefix).toBe(0);
+  expect(noHeader.boundaryY).toBeCloseTo(200, 0);
+});
+
+test("one header-handle drag is one undo step", async ({ page }) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid3x3(page);
+
+  const before = await readHeaderHandle(page, 0);
+  await dragInViewSpace(
+    page,
+    0,
+    { x: before.dragX, y: before.boundaryY },
+    { x: before.dragX, y: 400 },
+  );
+  expect((await readHeaderHandle(page, 0)).prefix).toBe(2);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  expect((await readHeaderHandle(page, 0)).prefix).toBe(before.prefix);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect
+    .poll(async () =>
+      activeSegmentCount(await readSegmentLines(pageOverlay(page, 0))),
+    )
+    .toBe(0);
+});
+
+test("apply grid to similar tables copies columns to the second page", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(REPEATED_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, { suggestFromText: true });
+  await dragInViewSpace(page, 0, { x: 80, y: 87 }, { x: 456, y: 157 });
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 200, y: 120 });
+
+  const headerBeforeApply = await readHeaderHandle(page, 0);
+  await dragInViewSpace(
+    page,
+    0,
+    { x: headerBeforeApply.dragX, y: headerBeforeApply.boundaryY },
+    { x: headerBeforeApply.dragX, y: headerBeforeApply.gridTopY },
+  );
+  expect((await readHeaderHandle(page, 0)).prefix).toBe(0);
+
+  const overlay0 = pageOverlay(page, 0);
+  const beforeCount = activeSegmentCount(await readSegmentLines(overlay0));
+  const beforeXs = verticalLineXs(await readSegmentLines(overlay0));
+
+  await page
+    .getByRole("button", { name: "Apply grid to similar tables" })
+    .click();
+
+  await page.getByRole("button", { name: "Show page list" }).click();
+  await page.getByRole("button", { name: "Page 2", exact: true }).click();
+  const overlay1 = pageOverlay(page, 1);
+  await expect
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay1)))
+    .toBeGreaterThan(0);
+
+  const afterCount = activeSegmentCount(await readSegmentLines(overlay0));
+  expect(afterCount).toBe(beforeCount);
+
+  const page1Xs = verticalLineXs(await readSegmentLines(overlay1));
+  for (const expected of beforeXs) {
+    expect(page1Xs.some((x) => Math.abs(x - expected) < 1)).toBe(true);
+  }
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay1)))
+    .toBe(0);
+  expect(activeSegmentCount(await readSegmentLines(overlay0))).toBe(
+    beforeCount,
+  );
 });

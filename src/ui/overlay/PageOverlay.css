@@ -19,6 +19,10 @@
   cursor: nwse-resize;
 }
 
+.page-overlay--header-handle {
+  cursor: ns-resize;
+}
+
 .page-overlay line,
 .page-overlay__selection-bbox {
   pointer-events: none;
@@ -45,6 +49,13 @@
 }
 
 .page-overlay__selection-handle {
+  fill: #fff;
+  stroke: #0066cc;
+  stroke-width: 1.5px;
+  pointer-events: none;
+}
+
+.page-overlay__header-handle {
   fill: #fff;
   stroke: #0066cc;
   stroke-width: 1.5px;

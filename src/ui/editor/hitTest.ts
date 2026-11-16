@@ -1,3 +1,4 @@
+import { headerPrefixLength } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import type { ViewPoint } from "../../pdf/viewSpace.ts";
 import type { GridSelection } from "./editorSessionTypes.ts";
@@ -21,7 +22,13 @@ export type SelectionHandleHit = {
   gridId: string;
 };
 
-export type SelectHit = BoundaryHit | InteriorHit | SelectionHandleHit;
+export type HeaderHandleHit = {
+  kind: "header-handle";
+  gridId: string;
+};
+
+export type SelectHit =
+  BoundaryHit | InteriorHit | SelectionHandleHit | HeaderHandleHit;
 
 type Scored<T> = { hit: T; distance: number; gridIndex: number };
 
@@ -211,6 +218,32 @@ export function spanAtPoint(
   return { rowSpan, columnSpan };
 }
 
+function hitTestHeaderHandle(
+  point: ViewPoint,
+  grid: Grid,
+  selection: GridSelection,
+  handleSize: number,
+  tolerance: number,
+): boolean {
+  if (selection.gridId !== grid.id) {
+    return false;
+  }
+  const h = headerPrefixLength(grid.rowCategories);
+  const yLine = grid.rowBoundaries[h];
+  if (yLine === undefined) {
+    return false;
+  }
+  const xLeft = grid.colBoundaries[0]!;
+  const barLength = handleSize * 2;
+  const outward = handleSize * 0.25;
+  const ySlop = Math.max(tolerance, handleSize * 0.5);
+  return (
+    Math.abs(point.y - yLine) <= ySlop &&
+    point.x >= xLeft - outward &&
+    point.x <= xLeft + barLength
+  );
+}
+
 function hitTestSelectionHandle(
   point: ViewPoint,
   grid: Grid,
@@ -249,6 +282,12 @@ export function hitTestSelect(
     const grid = pageGrids.find((entry) => entry.id === selection.gridId);
     if (grid && hitTestSelectionHandle(point, grid, selection, handleSize)) {
       return { kind: "selection-handle", gridId: grid.id };
+    }
+    if (
+      grid &&
+      hitTestHeaderHandle(point, grid, selection, handleSize, tolerance)
+    ) {
+      return { kind: "header-handle", gridId: grid.id };
     }
   }
 

@@ -1,8 +1,6 @@
 import type { RecognizedSpan } from "./recognition.ts";
 
 export const MAX_UNMATCHED_PAGE_ROWS = 2;
-export const MIN_DATA_ROWS_TO_START_RANGE = 2;
-export const DATA_RANGE_START_COSINE_THRESHOLD = 0.85;
 
 export type TableRangePart =
   | { kind: "recognized"; span: RecognizedSpan }
@@ -151,51 +149,11 @@ function rangeIsValid(parts: readonly TableRangePart[]): boolean {
   return true;
 }
 
-function spanAbuts(prev: RecognizedSpan, next: RecognizedSpan): boolean {
-  return next.start === prev.start + prev.length;
-}
-
-/** Last two abutting starters both at or above the data range-start cosine gate. */
-function qualifyingDataStartPair(
-  dataStarter: readonly RecognizedSpan[],
-): readonly [RecognizedSpan, RecognizedSpan] | null {
-  if (dataStarter.length < MIN_DATA_ROWS_TO_START_RANGE) {
-    return null;
-  }
-  const a = dataStarter[dataStarter.length - 2]!;
-  const b = dataStarter[dataStarter.length - 1]!;
-  if (!spanAbuts(a, b)) {
-    return null;
-  }
-  if (
-    a.cosine < DATA_RANGE_START_COSINE_THRESHOLD ||
-    b.cosine < DATA_RANGE_START_COSINE_THRESHOLD
-  ) {
-    return null;
-  }
-  return [a, b];
-}
-
 function scanChunks(chunks: readonly Chunk[]): TableRange[] {
   const ranges: TableRange[] = [];
   let parts: TableRangePart[] = [];
   let pending: number[] = [];
   let open = false;
-  let dataStarter: RecognizedSpan[] = [];
-
-  const clearDataStarter = () => {
-    dataStarter = [];
-  };
-
-  const openOnDataPair = (pair: readonly RecognizedSpan[]) => {
-    parts = pair.map((span) => ({
-      kind: "recognized" as const,
-      span,
-    }));
-    clearDataStarter();
-    open = true;
-    pending = [];
-  };
 
   const closeAndEmit = () => {
     pending = [];
@@ -208,7 +166,6 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 
   for (const chunk of chunks) {
     if (chunk.kind === "headerBlock") {
-      clearDataStarter();
       if (open) {
         closeAndEmit();
       }
@@ -222,30 +179,17 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 
     if (chunk.kind === "data") {
       if (!open) {
-        const span = chunk.span;
-        if (
-          dataStarter.length > 0 &&
-          !spanAbuts(dataStarter[dataStarter.length - 1]!, span)
-        ) {
-          clearDataStarter();
-        }
-        dataStarter.push(span);
-        const pair = qualifyingDataStartPair(dataStarter);
-        if (pair) {
-          openOnDataPair(pair);
-        }
-      } else {
-        for (const pageRowIndex of pending) {
-          parts.push({ kind: "unmatched", pageRowIndex });
-        }
-        pending = [];
-        parts.push({ kind: "recognized", span: chunk.span });
+        continue;
       }
+      for (const pageRowIndex of pending) {
+        parts.push({ kind: "unmatched", pageRowIndex });
+      }
+      pending = [];
+      parts.push({ kind: "recognized", span: chunk.span });
       continue;
     }
 
     if (!open) {
-      clearDataStarter();
       continue;
     }
     pending.push(chunk.pageRowIndex);
@@ -265,13 +209,11 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
 }
 
 /**
- * Groups recognized spans into candidate table ranges. Header blocks are
- * consecutive matches for source rows `0 .. H - 1` and may start a range alone.
- * Without a header block, two abutting recognized data spans whose match
- * cosine is at least `DATA_RANGE_START_COSINE_THRESHOLD` open a range (only
- * those two spans seed the range). At most
- * `MAX_UNMATCHED_PAGE_ROWS` unmatched page rows may sit between recognized
- * rows inside an open range.
+ * Groups recognized spans into candidate table ranges. Only a header block —
+ * consecutive matches for source rows `0 .. H - 1` — may start a range. When
+ * `H` is 0, no header block exists and this returns no ranges. Data spans
+ * extend an open range only. At most `MAX_UNMATCHED_PAGE_ROWS` unmatched page
+ * rows may sit between recognized rows inside an open range.
  */
 export function tableRangesFromSpans(
   spans: readonly RecognizedSpan[],

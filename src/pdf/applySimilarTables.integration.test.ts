@@ -73,7 +73,7 @@ describe("applySimilarTables integration", () => {
       pageIndex: 0,
       colBoundaries: suggested.colBoundaries,
       rowBoundaries: suggested.rowBoundaries,
-      rowCategories: rowCategoriesForHeaderPrefix(rowCount, 0),
+      rowCategories: rowCategoriesForHeaderPrefix(rowCount, 1),
       removedSegments: [],
     };
 

@@ -56,7 +56,12 @@ export const SIMPLE_TABLE_FIXTURE: TableFixtureSpec = {
 };
 
 const REPEATED_TABLE_WORDS: TableWordSpec[] = [
-  ...SIMPLE_TABLE_WORDS,
+  { text: "AAAA", x: 80, y: 700 },
+  { text: "BBBB", x: 260, y: 700 },
+  { text: "CCCC", x: 440, y: 700 },
+  { text: "A2", x: 80, y: 640 },
+  { text: "B2", x: 260, y: 640 },
+  { text: "C2", x: 440, y: 640 },
   { text: "A3", x: 80, y: 580 },
   { text: "B3", x: 260, y: 580 },
   { text: "C3", x: 440, y: 580 },

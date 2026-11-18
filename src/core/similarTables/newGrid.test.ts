@@ -19,7 +19,7 @@ function span(
   length: number,
   tableRowIndex: number,
 ): RecognizedSpan {
-  return { start, length, tableRowIndex };
+  return { start, length, tableRowIndex, cosine: 1 };
 }
 
 function vertical(rowIndex: number, columnIndex: number): SegmentRef {

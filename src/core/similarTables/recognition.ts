@@ -13,6 +13,7 @@ export type RecognizedSpan = {
   start: number;
   length: number;
   tableRowIndex: number;
+  cosine: number;
 };
 
 function pageRowAnchor(row: PageRow): number {
@@ -269,7 +270,12 @@ export function recognizeSourceRows(
           ? SIMILAR_HEADER_ROW_COSINE_THRESHOLD
           : SIMILAR_DATA_ROW_COSINE_THRESHOLD;
       if (winner !== null && winnerCosine >= threshold) {
-        spans.push({ start: i, length: n, tableRowIndex: winner });
+        spans.push({
+          start: i,
+          length: n,
+          tableRowIndex: winner,
+          cosine: winnerCosine,
+        });
         markAsTaken(taken, i, n);
         i += n;
         continue;

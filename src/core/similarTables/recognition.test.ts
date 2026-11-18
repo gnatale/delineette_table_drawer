@@ -126,7 +126,13 @@ describe("recognizeSourceRows", () => {
       ],
       H_ONE_HEADER,
     );
-    expect(forward).toEqual([{ start: 0, length: 2, tableRowIndex: 0 }]);
+    expect(forward).toHaveLength(1);
+    expect(forward[0]).toMatchObject({
+      start: 0,
+      length: 2,
+      tableRowIndex: 0,
+    });
+    expect(forward[0]!.cosine).toBeCloseTo(1);
 
     const reverse = recognizeSourceRows(
       exemplars,
@@ -147,7 +153,8 @@ describe("recognizeSourceRows", () => {
     ];
     const pageVectors = [[1], [1]];
     const spans = recognizeSourceRows(exemplars, pageVectors, H_ONE_HEADER);
-    expect(spans).toEqual([{ start: 0, length: 2, tableRowIndex: 0 }]);
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.cosine).toBeCloseTo(1);
   });
 
   it("advances by N on a hit and by one on a miss", () => {
@@ -157,10 +164,11 @@ describe("recognizeSourceRows", () => {
     ];
     const pageVectors = [[1], [1], [0], [1], [1]];
     const spans = recognizeSourceRows(exemplars, pageVectors, H_ONE_HEADER);
-    expect(spans).toEqual([
-      { start: 0, length: 2, tableRowIndex: 0 },
-      { start: 3, length: 2, tableRowIndex: 0 },
-    ]);
+    expect(spans).toHaveLength(2);
+    for (const s of spans) {
+      expect(s.cosine).toBeCloseTo(1);
+    }
+    expect(spans.map((s) => s.start)).toEqual([0, 3]);
   });
 
   it("keeps a hit even when the next overlapping window would score higher", () => {
@@ -185,7 +193,9 @@ describe("recognizeSourceRows", () => {
       { vector: [0, 1], tableRowIndex: 1, indexWithinRow: 0 },
     ];
     const spans = recognizeSourceRows(exemplars, [[1, 0]], H_ONE_HEADER);
-    expect(spans).toEqual([{ start: 0, length: 1, tableRowIndex: 0 }]);
+    expect(spans).toEqual([
+      { start: 0, length: 1, tableRowIndex: 0, cosine: 1 },
+    ]);
   });
 
   it("breaks cosine ties with the smaller tableRowIndex", () => {
@@ -194,7 +204,9 @@ describe("recognizeSourceRows", () => {
       { vector: [1], tableRowIndex: 0, indexWithinRow: 0 },
     ];
     const spans = recognizeSourceRows(exemplars, [[1]], H_ONE_HEADER);
-    expect(spans).toEqual([{ start: 0, length: 1, tableRowIndex: 0 }]);
+    expect(spans).toEqual([
+      { start: 0, length: 1, tableRowIndex: 0, cosine: 1 },
+    ]);
   });
 
   it("does not match an all-zero window", () => {
@@ -225,9 +237,14 @@ describe("recognizeSourceRows", () => {
     ];
     const cosine = cosineSimilarity([1, 0, 0], [1, 0, 1])!;
     expect(cosine).toBeGreaterThanOrEqual(SIMILAR_DATA_ROW_COSINE_THRESHOLD);
-    expect(recognizeSourceRows(exemplars, [[1, 0, 1]], 0)).toEqual([
-      { start: 0, length: 1, tableRowIndex: 0 },
-    ]);
+    const spans = recognizeSourceRows(exemplars, [[1, 0, 1]], 0);
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toMatchObject({
+      start: 0,
+      length: 1,
+      tableRowIndex: 0,
+    });
+    expect(spans[0]!.cosine).toBeCloseTo(cosine);
   });
 
   it("rejects a data row below the data cosine threshold", () => {

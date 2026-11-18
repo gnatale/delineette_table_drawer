@@ -233,11 +233,12 @@ describe("recognizeSourceRows", () => {
 
   it("accepts a data row at the lower data threshold", () => {
     const exemplars: Exemplar[] = [
-      { vector: [1, 0, 0], tableRowIndex: 0, indexWithinRow: 0 },
+      { vector: [1, 1, 1, 1, 1, 1, 0], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    const cosine = cosineSimilarity([1, 0, 0], [1, 0, 1])!;
+    const pageRowVector = [1, 1, 1, 1, 1, 0, 1];
+    const cosine = cosineSimilarity([1, 1, 1, 1, 1, 1, 0], pageRowVector)!;
     expect(cosine).toBeGreaterThanOrEqual(SIMILAR_DATA_ROW_COSINE_THRESHOLD);
-    const spans = recognizeSourceRows(exemplars, [[1, 0, 1]], 0);
+    const spans = recognizeSourceRows(exemplars, [pageRowVector], 0);
     expect(spans).toHaveLength(1);
     expect(spans[0]).toMatchObject({
       start: 0,
@@ -251,9 +252,9 @@ describe("recognizeSourceRows", () => {
     const exemplars: Exemplar[] = [
       { vector: [1, 0, 0], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    const cosine = cosineSimilarity([1, 0, 0], [1, 0, 2])!;
+    const cosine = cosineSimilarity([1, 0, 0], [1, 0, 1])!;
     expect(cosine).toBeLessThan(SIMILAR_DATA_ROW_COSINE_THRESHOLD);
-    expect(recognizeSourceRows(exemplars, [[1, 0, 2]], 0)).toEqual([]);
+    expect(recognizeSourceRows(exemplars, [[1, 0, 1]], 0)).toEqual([]);
   });
 
   it("does not fall back to data when the header wins but fails its threshold", () => {

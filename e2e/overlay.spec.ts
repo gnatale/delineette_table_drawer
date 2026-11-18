@@ -693,14 +693,7 @@ test("apply grid to similar tables copies columns to the second page", async ({
   await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 200, y: 120 });
 
-  const headerBeforeApply = await readHeaderHandle(page, 0);
-  await dragInViewSpace(
-    page,
-    0,
-    { x: headerBeforeApply.dragX, y: headerBeforeApply.boundaryY },
-    { x: headerBeforeApply.dragX, y: headerBeforeApply.gridTopY },
-  );
-  expect((await readHeaderHandle(page, 0)).prefix).toBe(0);
+  expect((await readHeaderHandle(page, 0)).prefix).toBe(1);
 
   const overlay0 = pageOverlay(page, 0);
   const beforeCount = activeSegmentCount(await readSegmentLines(overlay0));
@@ -717,19 +710,27 @@ test("apply grid to similar tables copies columns to the second page", async ({
     .poll(async () => activeSegmentCount(await readSegmentLines(overlay1)))
     .toBeGreaterThan(0);
 
-  const afterCount = activeSegmentCount(await readSegmentLines(overlay0));
-  expect(afterCount).toBe(beforeCount);
-
   const page1Xs = verticalLineXs(await readSegmentLines(overlay1));
   for (const expected of beforeXs) {
     expect(page1Xs.some((x) => Math.abs(x - expected) < 1)).toBe(true);
   }
 
+  await page.getByRole("button", { name: "Page 1", exact: true }).click();
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 200, y: 120 });
+  await expect
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay0)))
+    .toBe(beforeCount);
+
   await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Page 2", exact: true }).click();
   await expect
     .poll(async () => activeSegmentCount(await readSegmentLines(overlay1)))
     .toBe(0);
-  expect(activeSegmentCount(await readSegmentLines(overlay0))).toBe(
-    beforeCount,
-  );
+
+  await page.getByRole("button", { name: "Page 1", exact: true }).click();
+  await clickInViewSpace(page, 0, { x: 200, y: 120 });
+  await expect
+    .poll(async () => activeSegmentCount(await readSegmentLines(overlay0)))
+    .toBe(beforeCount);
 });

@@ -22,7 +22,7 @@ The search compares **page rows**, not whole tables. A page row is one band of t
 | Table row          | One span of a grid: the band between `rowBoundaries[r]` and `rowBoundaries[r + 1]`. Row 0 is the top row.                                                                                        |
 | Source grid        | The grid the user applies from.                                                                                                                                                                  |
 | Exemplar           | A page row whose anchor lies in a categorized table row of the source grid, together with that table-row index and its place among the page rows of that table row.                              |
-| Match              | A window of page rows whose joined vector has cosine similarity ≥ `0.85` with the joined vector of one source table row (§9).                                                                    |
+| Match              | A window of page rows whose joined vector wins highest cosine against a source table row (§9) and clears that row’s cutoff (`0.85` header, `0.6` data).                                          |
 | Unmatched page row | A page row that is not a match, including a row with no text in the encoding.                                                                                                                    |
 
 Categories in this version are `header` and `data`. A row may carry more than one category later; storage is a list per table row (§4).
@@ -197,11 +197,11 @@ A zero vector (no non-whitespace character fell in any bin) is not used as an ex
 
 ## 9. Recognizing a source row
 
-Let `SIMILAR_ROW_COSINE_THRESHOLD = 0.85`. Let `N(s)` be the number of exemplars of source table row `s` after zero vectors are dropped.
+Let `SIMILAR_HEADER_ROW_COSINE_THRESHOLD = 0.85` and `SIMILAR_DATA_ROW_COSINE_THRESHOLD = 0.6`. Let `H` be the source header prefix length (§4). Source table row `s` is a **header** row when `s < H` and a **data** row otherwise. Let `N(s)` be the number of exemplars of source table row `s` after zero vectors are dropped.
 
 The vector of source row `s` is the concatenation of its exemplar vectors, top to bottom. A window of `N(s)` page rows has the same shape: the concatenation of those page-row vectors, top to bottom. Cosine similarity is the ordinary dot product of the two joined vectors divided by the product of their Euclidean norms. A window whose joined vector is zero does not match.
 
-Header rows and data rows are recognized by the same scan. Longer rows run first, so a row with more exemplars claims its page rows before a shorter row can.
+Header rows and data rows use the same scan; only the acceptance cutoff differs. Longer rows run first, so a row with more exemplars claims its page rows before a shorter row can.
 
 Mark every page row as free. For each length `N` from the largest `N(s)` down to 1:
 
@@ -210,7 +210,7 @@ Mark every page row as free. For each length `N` from the largest `N(s)` down to
 3. If the window would run past the last page row, this length is done.
 4. If any page row in the window is already taken, move the window down by one page row and repeat from 3.
 5. Score the window against every row in `S`. The winner is the highest cosine. Ties go to the smaller `tableRowIndex`.
-6. If that cosine is ≥ `0.85`, the window recognizes that source row. Those page rows are taken. Move the window down by `N` and repeat from 3.
+6. If that cosine clears the winner’s cutoff — `≥ 0.85` when `s < H`, `≥ 0.6` otherwise — the window recognizes that source row. Those page rows are taken. Move the window down by `N` and repeat from 3.
 7. Otherwise move the window down by one page row and repeat from 3.
 
 A hit consumes that window even when the next page row would have scored higher. A shorter length then sees only the page rows the longer lengths left free. The new table row copies `rowCategories[s]` from the source row it matched. An unmatched page row has no source row, so its category is `data` (§4).
@@ -380,7 +380,7 @@ Unit tests live next to `src/core/similarTables/`, with synthetic runs and no pd
 - Tie break among source rows of the same length picks the higher cosine, then the smaller `tableRowIndex`. A zero joined vector does not match.
 - Range, `H ≥ 1`: a header block is recognized spans for source rows `0 .. H - 1` in order with nothing between them. Skipping or swapping a header row does not start a block. Three abutting recognized data rows start a range with no header; one or two do not. Data rows extend an open range. The next full header block closes the open range and starts a new one. A partial header does not start a range and does not count as data. A header row with no exemplar forms no block.
 - Range, `H = 0`: three abutting recognized data rows open a range; one or two do not. Gap of 2 stays inside an open range; gap of 3 splits; a trailing gap is dropped; a lone data row after a close does not open another range.
-- Recognition: lengths run from the largest `N` down to 1. A hit moves the window by `N`. A miss moves it by one page row. A shorter length does not reuse page rows a longer length took. Joined vectors follow top-to-bottom exemplar order. An unmatched page row kept in the range is its own table row.
+- Recognition: lengths run from the largest `N` down to 1. A hit moves the window by `N`. A miss moves it by one page row. A shorter length does not reuse page rows a longer length took. Joined vectors follow top-to-bottom exemplar order. Header rows need cosine `≥ 0.85`; data rows need `≥ 0.6`. The highest cosine wins before the cutoff is applied; a header below `0.85` does not defer to a qualifying data row. An unmatched page row kept in the range is its own table row.
 - Outer borders on first and last row text (clamped to the page), midpoint internal lines, and minimum-gap rejection.
 - Vertical copies follow the source row. A horizontal segment at column `c` is removed when the upper new row matches a source row with that segment removed below it and the lower new row matches a source row with that segment removed above it. Those source rows need not be neighbors. Two new rows that match one source row keep the line between them unless that source row has both its upper and lower segments removed there. Outer horizontal borders stay. An unmatched row on either side keeps the segment.
 - A candidate overlapping an existing grid is dropped; a candidate beside it, sharing the y band, is kept.
@@ -400,7 +400,7 @@ Each step below gets its own detailed plan later. A step lands with the tests th
 | 2   | Text runs                      | `pdf` loads a `TextRun` (view-space box plus string) per run (§5). The text cache stores runs, keyed as it is today by page and effective rotation. Suggestion keeps using boxes only.                                                                                                         |
 | 3   | Page rows                      | Shared anchor-clustering helper in `core`, used by `suggestGridFromText` and by this feature (§6). Page-row rectangles span the full page width and are not merged for the minimum gap. Synthetic runs only.                                                                                   |
 | 4   | Row vectors                    | Bin width from the source page, three concatenated masks, character classes (§7).                                                                                                                                                                                                              |
-| 5   | Recognition                    | Exemplars from categorized table rows (§8). Joined row vectors, longest length first, sliding window, cosine threshold, tie break by cosine then upper source row (§9).                                                                                                                        |
+| 5   | Recognition                    | Exemplars from categorized table rows (§8). Joined row vectors, longest length first, sliding window, winner cosine then header (`0.85`) or data (`0.6`) cutoff, tie break by cosine then upper source row (§9).                                                                               |
 | 6   | Table ranges                   | Header blocks in order. A range may start on three abutting data rows when `H ≥ 1`. Gap of at most two unmatched page rows inside an open range. `H = 0` requires three abutting data rows to open (§10).                                                                                      |
 | 7   | New grid geometry              | One table row per recognized run (§11). Column x copied from the source. Internal lines at midpoints. Outer borders on first and last row text. Discard a candidate whose outer span is shorter than `R * MIN_BOUNDARY_GAP_PT` (§12). Removed segments (§13). Categories on the new rows (§4). |
 | 8   | Apply operation                | `src/core/similarTables/` assembled behind one export from `core/index.ts` (§15). Same view width only. Drop a candidate whose box overlaps an existing grid or a candidate already accepted in the run (§14). New grid ids.                                                                   |

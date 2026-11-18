@@ -1,6 +1,7 @@
 import type { PageRow } from "./pageRows.ts";
 
-export const SIMILAR_ROW_COSINE_THRESHOLD = 0.85;
+export const SIMILAR_HEADER_ROW_COSINE_THRESHOLD = 0.85;
+export const SIMILAR_DATA_ROW_COSINE_THRESHOLD = 0.6;
 
 export type Exemplar = {
   vector: readonly number[];
@@ -194,12 +195,15 @@ function markAsTaken(taken: boolean[], start: number, length: number): void {
 
 /**
  * Labels target page rows with source table rows: longest exemplar count
- * first, sliding window, cosine threshold. Unmatched page rows omit a span.
- * Throws when any page vector length differs from an exemplar vector.
+ * first, sliding window. Highest cosine wins among same-length source rows
+ * (ties: smaller tableRowIndex); that winner must clear a row-type cutoff
+ * (header ≥ 0.85, data ≥ 0.6). Unmatched page rows omit a span. Throws when
+ * any page vector length differs from an exemplar vector.
  */
 export function recognizeSourceRows(
   exemplars: readonly Exemplar[],
   pageVectors: readonly (readonly number[])[],
+  headerPrefixLength: number,
 ): RecognizedSpan[] {
   if (exemplars.length > 0) {
     const vectorLength = exemplars[0]!.vector.length;
@@ -260,7 +264,11 @@ export function recognizeSourceRows(
         }
       }
 
-      if (winner !== null && winnerCosine >= SIMILAR_ROW_COSINE_THRESHOLD) {
+      const threshold =
+        winner !== null && winner < headerPrefixLength
+          ? SIMILAR_HEADER_ROW_COSINE_THRESHOLD
+          : SIMILAR_DATA_ROW_COSINE_THRESHOLD;
+      if (winner !== null && winnerCosine >= threshold) {
         spans.push({ start: i, length: n, tableRowIndex: winner });
         markAsTaken(taken, i, n);
         i += n;

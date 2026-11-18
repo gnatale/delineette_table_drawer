@@ -107,7 +107,7 @@ export function applySimilarTables(input: ApplySimilarTablesInput): Grid[] {
 
     const pageRows = pageRowsFromRuns(page.runs, page.viewWidth);
     const vectors = pageVectors(pageRows, binWidth, page.viewWidth);
-    const spans = recognizeSourceRows(exemplars, vectors);
+    const spans = recognizeSourceRows(exemplars, vectors, H);
     const ranges = tableRangesFromSpans(spans, pageRows.length, H);
 
     const existingOnPage = input.existingGrids.filter(

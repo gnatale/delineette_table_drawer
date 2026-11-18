@@ -5,9 +5,12 @@ import {
   cosineSimilarity,
   exemplarsFromPageRows,
   recognizeSourceRows,
-  SIMILAR_ROW_COSINE_THRESHOLD,
+  SIMILAR_DATA_ROW_COSINE_THRESHOLD,
+  SIMILAR_HEADER_ROW_COSINE_THRESHOLD,
   type Exemplar,
 } from "./recognition.ts";
+
+const H_ONE_HEADER = 1;
 
 const VIEW_W = 600;
 
@@ -104,7 +107,9 @@ describe("recognizeSourceRows", () => {
     const exemplars: Exemplar[] = [
       { vector: [1, 0], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    expect(() => recognizeSourceRows(exemplars, [[1]])).toThrow(RangeError);
+    expect(() => recognizeSourceRows(exemplars, [[1]], H_ONE_HEADER)).toThrow(
+      RangeError,
+    );
   });
 
   it("matches joined exemplars in top-to-bottom order", () => {
@@ -112,17 +117,25 @@ describe("recognizeSourceRows", () => {
       { vector: [1, 0], tableRowIndex: 0, indexWithinRow: 0 },
       { vector: [0, 1], tableRowIndex: 0, indexWithinRow: 1 },
     ];
-    const forward = recognizeSourceRows(exemplars, [
-      [1, 0],
-      [0, 1],
-      [0, 0],
-    ]);
+    const forward = recognizeSourceRows(
+      exemplars,
+      [
+        [1, 0],
+        [0, 1],
+        [0, 0],
+      ],
+      H_ONE_HEADER,
+    );
     expect(forward).toEqual([{ start: 0, length: 2, tableRowIndex: 0 }]);
 
-    const reverse = recognizeSourceRows(exemplars, [
-      [0, 1],
-      [1, 0],
-    ]);
+    const reverse = recognizeSourceRows(
+      exemplars,
+      [
+        [0, 1],
+        [1, 0],
+      ],
+      H_ONE_HEADER,
+    );
     expect(reverse).toEqual([]);
   });
 
@@ -133,7 +146,7 @@ describe("recognizeSourceRows", () => {
       { vector: [1], tableRowIndex: 1, indexWithinRow: 0 },
     ];
     const pageVectors = [[1], [1]];
-    const spans = recognizeSourceRows(exemplars, pageVectors);
+    const spans = recognizeSourceRows(exemplars, pageVectors, H_ONE_HEADER);
     expect(spans).toEqual([{ start: 0, length: 2, tableRowIndex: 0 }]);
   });
 
@@ -143,7 +156,7 @@ describe("recognizeSourceRows", () => {
       { vector: [1], tableRowIndex: 0, indexWithinRow: 1 },
     ];
     const pageVectors = [[1], [1], [0], [1], [1]];
-    const spans = recognizeSourceRows(exemplars, pageVectors);
+    const spans = recognizeSourceRows(exemplars, pageVectors, H_ONE_HEADER);
     expect(spans).toEqual([
       { start: 0, length: 2, tableRowIndex: 0 },
       { start: 3, length: 2, tableRowIndex: 0 },
@@ -161,7 +174,7 @@ describe("recognizeSourceRows", () => {
       [1, 0],
       [1, 1],
     ];
-    const spans = recognizeSourceRows(exemplars, pageVectors);
+    const spans = recognizeSourceRows(exemplars, pageVectors, H_ONE_HEADER);
     expect(spans.some((s) => s.start === 0 && s.length === 2)).toBe(true);
     expect(spans.some((s) => s.start === 1)).toBe(false);
   });
@@ -171,7 +184,7 @@ describe("recognizeSourceRows", () => {
       { vector: [1, 0], tableRowIndex: 0, indexWithinRow: 0 },
       { vector: [0, 1], tableRowIndex: 1, indexWithinRow: 0 },
     ];
-    const spans = recognizeSourceRows(exemplars, [[1, 0]]);
+    const spans = recognizeSourceRows(exemplars, [[1, 0]], H_ONE_HEADER);
     expect(spans).toEqual([{ start: 0, length: 1, tableRowIndex: 0 }]);
   });
 
@@ -180,7 +193,7 @@ describe("recognizeSourceRows", () => {
       { vector: [1], tableRowIndex: 2, indexWithinRow: 0 },
       { vector: [1], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    const spans = recognizeSourceRows(exemplars, [[1]]);
+    const spans = recognizeSourceRows(exemplars, [[1]], H_ONE_HEADER);
     expect(spans).toEqual([{ start: 0, length: 1, tableRowIndex: 0 }]);
   });
 
@@ -188,25 +201,63 @@ describe("recognizeSourceRows", () => {
     const exemplars: Exemplar[] = [
       { vector: [1], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    expect(recognizeSourceRows(exemplars, [[0], [0]])).toEqual([]);
+    expect(recognizeSourceRows(exemplars, [[0], [0]], H_ONE_HEADER)).toEqual(
+      [],
+    );
   });
 
-  it("requires cosine at least the threshold", () => {
+  it("rejects a header row below the header cosine threshold", () => {
     const exemplars: Exemplar[] = [
       { vector: [1, 0, 0], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    const partial = recognizeSourceRows(exemplars, [[1, 0, 0]]);
+    const partial = recognizeSourceRows(exemplars, [[1, 0, 0]], H_ONE_HEADER);
     expect(partial).toHaveLength(1);
     const cosine = cosineSimilarity([1, 0, 0], [1, 0, 1])!;
-    expect(cosine).toBeLessThan(SIMILAR_ROW_COSINE_THRESHOLD);
-    expect(recognizeSourceRows(exemplars, [[1, 0, 1]])).toEqual([]);
+    expect(cosine).toBeLessThan(SIMILAR_HEADER_ROW_COSINE_THRESHOLD);
+    expect(recognizeSourceRows(exemplars, [[1, 0, 1]], H_ONE_HEADER)).toEqual(
+      [],
+    );
+  });
+
+  it("accepts a data row at the lower data threshold", () => {
+    const exemplars: Exemplar[] = [
+      { vector: [1, 0, 0], tableRowIndex: 0, indexWithinRow: 0 },
+    ];
+    const cosine = cosineSimilarity([1, 0, 0], [1, 0, 1])!;
+    expect(cosine).toBeGreaterThanOrEqual(SIMILAR_DATA_ROW_COSINE_THRESHOLD);
+    expect(recognizeSourceRows(exemplars, [[1, 0, 1]], 0)).toEqual([
+      { start: 0, length: 1, tableRowIndex: 0 },
+    ]);
+  });
+
+  it("rejects a data row below the data cosine threshold", () => {
+    const exemplars: Exemplar[] = [
+      { vector: [1, 0, 0], tableRowIndex: 0, indexWithinRow: 0 },
+    ];
+    const cosine = cosineSimilarity([1, 0, 0], [1, 0, 2])!;
+    expect(cosine).toBeLessThan(SIMILAR_DATA_ROW_COSINE_THRESHOLD);
+    expect(recognizeSourceRows(exemplars, [[1, 0, 2]], 0)).toEqual([]);
+  });
+
+  it("does not fall back to data when the header wins but fails its threshold", () => {
+    const exemplars: Exemplar[] = [
+      { vector: [1, 0], tableRowIndex: 0, indexWithinRow: 0 },
+      { vector: [0, 1], tableRowIndex: 1, indexWithinRow: 0 },
+    ];
+    expect(
+      recognizeSourceRows(exemplars, [[0.78, 0.59]], H_ONE_HEADER),
+    ).toEqual([]);
   });
 
   it("returns spans sorted by start index", () => {
     const exemplars: Exemplar[] = [
       { vector: [1], tableRowIndex: 0, indexWithinRow: 0 },
     ];
-    const spans = recognizeSourceRows(exemplars, [[0], [1], [0], [1]]);
+    const spans = recognizeSourceRows(
+      exemplars,
+      [[0], [1], [0], [1]],
+      H_ONE_HEADER,
+    );
     expect(spans.map((s) => s.start)).toEqual([1, 3]);
   });
 });

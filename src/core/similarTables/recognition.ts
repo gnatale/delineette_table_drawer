@@ -1,7 +1,7 @@
 import type { PageRow } from "./pageRows.ts";
 
 export const SIMILAR_HEADER_ROW_COSINE_THRESHOLD = 0.85;
-export const SIMILAR_DATA_ROW_COSINE_THRESHOLD = 0.7;
+export const SIMILAR_DATA_ROW_COSINE_THRESHOLD = 0.8;
 
 export type Exemplar = {
   vector: readonly number[];

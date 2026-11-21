@@ -16,6 +16,7 @@ import { usePageSelection } from "./pageSelection/usePageSelection.ts";
 import { PageSidebar } from "./sidebar/PageSidebar.tsx";
 import { useOpenedSession } from "./useOpenedSession.ts";
 import { usePdfExport } from "./usePdfExport.ts";
+import { useTableExport } from "./useTableExport.ts";
 import { useProjectSave } from "./useProjectSave.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
 import "./App.css";
@@ -63,6 +64,11 @@ export default function App() {
     document,
     getSourceBytes,
     editorSession.editorState,
+  );
+  const tableExport = useTableExport(
+    document,
+    editorSession.editorState,
+    pageCount,
   );
   const projectSave = useProjectSave(
     getSourceBytes,
@@ -138,6 +144,11 @@ export default function App() {
           {pdfExport.exportError}
         </p>
       ) : null}
+      {tableExport.exportError ? (
+        <p className="app-export-error" role="alert">
+          {tableExport.exportError}
+        </p>
+      ) : null}
       {projectSave.saveError ? (
         <p className="app-export-error" role="alert">
           {projectSave.saveError}
@@ -170,7 +181,11 @@ export default function App() {
         onExportPdf={() => {
           void pdfExport.onExportPdf();
         }}
-        isExporting={pdfExport.isExporting}
+        isExportingPdf={pdfExport.isExporting}
+        onExportTables={() => {
+          void tableExport.onExportTables();
+        }}
+        isExportingTables={tableExport.isExporting}
         onZoomIn={onZoomIn}
         onZoomOut={onZoomOut}
         onFitWidth={onFitWidth}

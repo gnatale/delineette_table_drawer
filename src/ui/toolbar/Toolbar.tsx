@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from "react";
 import {
   FileDown,
+  FileSpreadsheet,
   FolderInput,
   FolderOpen,
   MousePointer2,
@@ -59,7 +60,9 @@ type ToolbarProps = {
   onSaveProject: () => void;
   isSavingProject: boolean;
   onExportPdf: () => void;
-  isExporting: boolean;
+  isExportingPdf: boolean;
+  onExportTables: () => void;
+  isExportingTables: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFitWidth: () => void;
@@ -89,7 +92,9 @@ export function Toolbar({
   onSaveProject,
   isSavingProject,
   onExportPdf,
-  isExporting,
+  isExportingPdf,
+  onExportTables,
+  isExportingTables,
   onZoomIn,
   onZoomOut,
   onFitWidth,
@@ -189,10 +194,20 @@ export function Toolbar({
             className="toolbar-button toolbar-button--icon"
             aria-label="Export PDF"
             title="Export PDF"
-            disabled={editorDisabled || isExporting}
+            disabled={editorDisabled || isExportingPdf || isExportingTables}
             onClick={onExportPdf}
           >
             <FileDown aria-hidden size={TOOLBAR_ICON_SIZE} />
+          </button>
+          <button
+            type="button"
+            className="toolbar-button toolbar-button--icon"
+            aria-label="Export tables"
+            title="Export tables to Excel"
+            disabled={editorDisabled || isExportingPdf || isExportingTables}
+            onClick={onExportTables}
+          >
+            <FileSpreadsheet aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
         </div>
         <input

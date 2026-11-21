@@ -412,7 +412,7 @@ Does not modify `sourcePdfBytes`. Triggers re-render of affected pages only. One
 
 ### 7.1 Layout
 
-- **Toolbar:** Open PDF, save project, load project, export PDF, undo; tool mode (select / create grid); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); **page rotation** (CW / CCW / reset) applying to the current page selection. Rotation removes grids on each page whose effective rotation changes (§6.9).
+- **Toolbar:** Open PDF, save project, load project, export PDF, **export tables** (one `.xlsx` workbook: one sheet per grid, cell text from the PDF text layer, merged cells and header rows reflected in the sheet), undo; tool mode (select / create grid); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); **page rotation** (CW / CCW / reset) applying to the current page selection. Rotation removes grids on each page whose effective rotation changes (§6.9).
 - **Main area:** Vertically stacked pages (or virtualized list for large documents). Each page: canvas (pdf.js) + SVG overlay aligned to the same viewport transform (`effectiveRotate`).
 - **Sidebar (optional):** Page thumbnails with multi-select, rotation indicator when corrected, list of grids on current page, warnings (e.g. grids on missing pages after reload).
 

@@ -55,3 +55,7 @@ export {
   parseStrokeColorHex,
   type ExportAnnotatedPdfInput,
 } from "./exportPdf.ts";
+export {
+  exportTableDataWorkbook,
+  ExportTableDataError,
+} from "./exportTableData.ts";

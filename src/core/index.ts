@@ -126,3 +126,12 @@ export {
   type ApplySimilarTablesInput,
   type ApplySimilarTablesPage,
 } from "./similarTables/applySimilarTables.ts";
+export {
+  buildTableDataSheets,
+  centerInCellRect,
+  joinTextRunsInCell,
+  tableSheetName,
+  type BuildTableDataSheetsInput,
+  type TableDataCell,
+  type TableDataSheet,
+} from "./tableData.ts";

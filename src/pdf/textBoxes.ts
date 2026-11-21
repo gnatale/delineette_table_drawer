@@ -207,7 +207,56 @@ function textContentFromPdfJs(raw: PdfJsTextContentRaw): PdfTextContent {
   return { items, styles: raw.styles };
 }
 
-/** Loads extractable text runs: view-space box plus pdf.js string per item. */
+const WORD_SLICE_RE = /\S+/gu;
+
+/**
+ * Splits one pdf.js item into one slice per whitespace-separated word. Each slice
+ * gets a proportional share of the item advance along the text direction; if the
+ * string has no whitespace or the advance direction is zero-length, returns the
+ * original item unchanged.
+ */
+function pdfTextItemsFromWords(
+  item: PdfTextItem,
+  vertical: boolean,
+): PdfTextItem[] {
+  if (!/\s/.test(item.str)) {
+    return [item];
+  }
+
+  const n = item.str.length;
+  const [t0, t1, t2, t3, t4, t5] = item.transform;
+  const advLen = vertical ? item.height : item.width;
+  const dir = vertical ? normalize2(t2, t3) : normalize2(t0, t1);
+  if (dir.x === 0 && dir.y === 0) {
+    return [item];
+  }
+
+  const slices: PdfTextItem[] = [];
+  for (const match of item.str.matchAll(WORD_SLICE_RE)) {
+    const start = match.index!;
+    const word = match[0];
+    const span = word.length;
+    const offset = (start / n) * advLen;
+    const sliceAdv = (span / n) * advLen;
+    const origin = {
+      x: t4 + dir.x * offset,
+      y: t5 + dir.y * offset,
+    };
+    slices.push({
+      str: word,
+      transform: [t0, t1, t2, t3, origin.x, origin.y],
+      width: vertical ? item.width : sliceAdv,
+      height: vertical ? sliceAdv : item.height,
+      styleKey: item.styleKey,
+    });
+  }
+  return slices;
+}
+
+/**
+ * Loads extractable text runs: one view-space box per whitespace-separated word,
+ * each box a proportional slice of the pdf.js item along its text advance.
+ */
 export async function loadTextRuns(
   page: PDFPageProxy,
   geometry: PageGeometry,
@@ -226,13 +275,11 @@ export async function loadTextRuns(
     if (item.str.trim() === "") {
       continue;
     }
-    const box = textItemToViewBox(
-      geometry,
-      item,
-      styleForItem(content, item),
-      effectiveRotate,
-    );
-    runs.push({ ...box, text: item.str });
+    const style = styleForItem(content, item);
+    for (const slice of pdfTextItemsFromWords(item, style.vertical)) {
+      const box = textItemToViewBox(geometry, slice, style, effectiveRotate);
+      runs.push({ ...box, text: slice.str });
+    }
   }
   return runs;
 }

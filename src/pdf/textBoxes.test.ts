@@ -169,4 +169,111 @@ describe("loadTextRuns", () => {
       text: "x",
     });
   });
+
+  it("splits a multi-word horizontal item into one run per word", async () => {
+    const page = mockTextPage({
+      items: [
+        {
+          str: "hello world",
+          transform: [12, 0, 0, 12, 0, 100],
+          width: 60,
+          height: 12,
+          fontName: "g1",
+        },
+      ],
+      styles: {
+        g1: { ascent: 0.8, descent: -0.2, vertical: false },
+      },
+    });
+
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]!.text).toBe("hello");
+    expect(runs[1]!.text).toBe("world");
+
+    const n = "hello world".length;
+    const wordW = (5 / n) * 60;
+    const gap = (1 / n) * 60;
+    expect(runs[0]!.xMin).toBeCloseTo(0, 5);
+    expect(runs[0]!.xMax).toBeCloseTo(wordW, 5);
+    expect(runs[1]!.xMin).toBeCloseTo(wordW + gap, 5);
+    expect(runs[1]!.xMax).toBeCloseTo(60, 5);
+  });
+
+  it("shifts the first word when the item has leading spaces", async () => {
+    const page = mockTextPage({
+      items: [
+        {
+          str: "  hi",
+          transform: [10, 0, 0, 10, 0, 50],
+          width: 40,
+          height: 10,
+          fontName: "g1",
+        },
+      ],
+      styles: {
+        g1: { ascent: 0.8, descent: -0.2, vertical: false },
+      },
+    });
+
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.text).toBe("hi");
+    expect(runs[0]!.xMin).toBeCloseTo(20, 5);
+    expect(runs[0]!.xMax).toBeCloseTo(40, 5);
+  });
+
+  it("splits vertical writing mode along item height", async () => {
+    const page = mockTextPage({
+      items: [
+        {
+          str: "ab cd",
+          transform: [0, 10, 10, 0, 20, 80],
+          width: 8,
+          height: 40,
+          fontName: "g1",
+        },
+      ],
+      styles: {
+        g1: { ascent: 0.9, descent: -0.1, vertical: true },
+      },
+    });
+
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]!.text).toBe("ab");
+    expect(runs[1]!.text).toBe("cd");
+    const cx0 = (runs[0]!.xMin + runs[0]!.xMax) / 2;
+    const cx1 = (runs[1]!.xMin + runs[1]!.xMax) / 2;
+    expect(Math.abs(cx0 - cx1)).toBeGreaterThan(2);
+  });
+
+  it("splits rotated text along the PDF advance, not view-space x", async () => {
+    const page = mockTextPage({
+      items: [
+        {
+          str: "aa bb",
+          transform: [0, 10, -10, 0, 50, 120],
+          width: 30,
+          height: 10,
+          fontName: "g1",
+        },
+      ],
+      styles: {
+        g1: { ascent: 0.8, descent: -0.2, vertical: false },
+      },
+    });
+
+    const runs = await loadTextRuns(page, geo, 0);
+    expect(runs).toHaveLength(2);
+    expect(runs.map((r) => r.text)).toEqual(["aa", "bb"]);
+    const overlapX =
+      Math.min(runs[0]!.xMax, runs[1]!.xMax) -
+      Math.max(runs[0]!.xMin, runs[1]!.xMin);
+    const overlapY =
+      Math.min(runs[0]!.yMax, runs[1]!.yMax) -
+      Math.max(runs[0]!.yMin, runs[1]!.yMin);
+    expect(overlapX).toBeGreaterThan(overlapY);
+    expect(runs[0]!.yMin).toBeGreaterThan(runs[1]!.yMax);
+  });
 });

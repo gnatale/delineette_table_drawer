@@ -32,13 +32,30 @@ test("shows empty state before a PDF is open", async ({ page }) => {
   await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
 
-test("shows canvas and overlay after open; grid panel hidden until a grid is selected", async ({
+test("shows floating grid panel with tools after open; cell actions after grid selection", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
   await expect(page.locator('[data-page-number="1"]')).toBeVisible();
   await expect(pageOverlay(page, 0)).toBeVisible();
-  await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
+  const panel = page.locator("[data-grid-panel]");
+  await expect(panel).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Create grid" })).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Merge cells", exact: true }),
+  ).toHaveCount(0);
+
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "2",
+    columns: "2",
+  });
+  await dragInViewSpace(page, 0, { x: 80, y: 120 }, { x: 320, y: 280 });
+  await page.getByRole("radio", { name: "Select" }).click();
+  await clickInViewSpace(page, 0, { x: 120, y: 160 });
+  await expect(
+    panel.getByRole("button", { name: "Merge cells", exact: true }),
+  ).toBeVisible();
 });
 
 test("creates a uniform 3×3 grid when suggest is off", async ({ page }) => {
@@ -547,20 +564,24 @@ test("floating grid panel can be dragged and keeps position when the selection c
   const panel = page.locator("[data-grid-panel]");
   await expect(panel).toBeVisible();
 
-  const grip = page.getByRole("button", { name: "Move panel" });
+  const beforeDrag = await panel.boundingBox();
+  expect(beforeDrag).not.toBeNull();
+
+  const grip = panel.getByRole("button", { name: "Move panel" });
   const gripBox = await grip.boundingBox();
   expect(gripBox).not.toBeNull();
   const startX = gripBox!.x + gripBox!.width / 2;
   const startY = gripBox!.y + gripBox!.height / 2;
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX + 160, startY - 120, { steps: 8 });
+  /* Default is top-right; drag down-left where there is room to move. */
+  await page.mouse.move(startX - 160, startY + 120, { steps: 8 });
   await page.mouse.up();
 
   const afterDrag = await panel.boundingBox();
   expect(afterDrag).not.toBeNull();
-  expect(afterDrag!.x - gripBox!.x).toBeGreaterThan(80);
-  expect(afterDrag!.y - gripBox!.y).toBeLessThan(-40);
+  expect(beforeDrag!.x - afterDrag!.x).toBeGreaterThan(80);
+  expect(afterDrag!.y - beforeDrag!.y).toBeGreaterThan(40);
 
   const afterDragPos = { x: afterDrag!.x, y: afterDrag!.y };
   await clickInViewSpace(page, 0, { x: 260, y: 360 });

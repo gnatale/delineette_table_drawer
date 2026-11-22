@@ -192,8 +192,6 @@ export default function App() {
         documentOpen={documentOpen}
         onUndo={editorSession.onUndo}
         canUndo={editorSession.canUndo}
-        tool={editorSession.tool}
-        onToolChange={editorSession.setTool}
         suggestFromText={editorSession.suggestFromText}
         onSuggestFromTextChange={editorSession.setSuggestFromText}
         initialRows={editorSession.initialRows}

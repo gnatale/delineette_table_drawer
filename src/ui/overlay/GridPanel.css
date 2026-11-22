@@ -29,11 +29,33 @@
   cursor: grabbing;
 }
 
-.grid-panel-label {
+.grid-panel-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.grid-panel-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: inherit;
   font-size: 0.8rem;
-  color: #555;
-  font-variant-numeric: tabular-nums;
-  padding: 0 2px;
+  padding: 4px 6px;
+  border: 1px solid #aaa;
+  border-radius: 3px;
+  background: #f5f5f5;
+  cursor: pointer;
+}
+
+.grid-panel-tool:hover {
+  background: #ebebeb;
+}
+
+.grid-panel-tool--active {
+  background: #e0e8f0;
+  border-color: #6a8ab0;
 }
 
 .grid-panel-actions {

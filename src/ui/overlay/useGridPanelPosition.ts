@@ -20,7 +20,7 @@ import {
 
 type UseGridPanelPositionOptions = {
   scrollRef: RefObject<HTMLElement | null>;
-  /** `null` until the user finishes a drag; then default bottom-left applies. */
+  /** `null` until the user finishes a drag; then default top-right applies. */
   userOffset: GridPanelOffset | null;
   onUserOffset: (offset: GridPanelOffset) => void;
   measureKey: string;

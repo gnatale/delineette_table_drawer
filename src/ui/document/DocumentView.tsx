@@ -181,16 +181,16 @@ export function DocumentView({
     return result;
   }, [layout.entries, pages, showPages, visible.endIndex, visible.startIndex]);
 
-  const floatingGridPanel = useMemo(() => {
+  const panelGridSelection = useMemo(() => {
     const sel = editorSession.selection;
     if (editorSession.tool !== "select" || !sel) {
-      return null;
+      return { grid: null, selection: null };
     }
     const grid = editorSession.editorState.grids.find(
       (entry) => entry.id === sel.gridId,
     );
     if (!grid) {
-      return null;
+      return { grid: null, selection: null };
     }
     return { grid, selection: sel };
   }, [
@@ -252,11 +252,13 @@ export function DocumentView({
           })}
         </div>
       )}
-      {floatingGridPanel ? (
+      {showPages ? (
         <GridPanel
           scrollRef={scrollRef}
-          grid={floatingGridPanel.grid}
-          selection={floatingGridPanel.selection}
+          tool={editorSession.tool}
+          onToolChange={editorSession.setTool}
+          grid={panelGridSelection.grid}
+          selection={panelGridSelection.selection}
           userOffset={gridPanelOffset}
           onUserOffset={onGridPanelOffset}
           onSplitRow={editorSession.onSplitRow}

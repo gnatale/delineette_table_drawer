@@ -4,13 +4,11 @@ import {
   FileSpreadsheet,
   FolderInput,
   FolderOpen,
-  MousePointer2,
   RefreshCw,
   RotateCcw,
   RotateCw,
   Save,
   SlidersHorizontal,
-  Table2,
   Undo2,
   UnfoldHorizontal,
   ZoomIn,
@@ -18,32 +16,11 @@ import {
 } from "lucide-react";
 
 import type { GridStyle } from "../../core/types.ts";
-import type { EditorTool } from "../editor/useEditorSession.ts";
 import { formatZoomPercent } from "../shared/zoom.ts";
 import { useOptionsPanel } from "./useOptionsPanel.ts";
 import "./Toolbar.css";
 
 const TOOLBAR_ICON_SIZE = 16;
-
-const TOOLS: {
-  mode: EditorTool;
-  label: string;
-  title: string;
-  icon: typeof MousePointer2;
-}[] = [
-  {
-    mode: "select",
-    label: "Select",
-    title: "Select, move and resize grids",
-    icon: MousePointer2,
-  },
-  {
-    mode: "create",
-    label: "Create grid",
-    title: "Drag a table bounding box to create a grid",
-    icon: Table2,
-  },
-];
 
 function parseWidth(value: string, fallback: number): number {
   const parsed = Number.parseFloat(value);
@@ -69,8 +46,6 @@ type ToolbarProps = {
   documentOpen: boolean;
   onUndo: () => void;
   canUndo: boolean;
-  tool: EditorTool;
-  onToolChange: (tool: EditorTool) => void;
   style: GridStyle;
   onStyleChange: (style: GridStyle) => void;
   suggestFromText: boolean;
@@ -101,8 +76,6 @@ export function Toolbar({
   documentOpen,
   onUndo,
   canUndo,
-  tool,
-  onToolChange,
   style,
   onStyleChange,
   suggestFromText,
@@ -308,28 +281,6 @@ export function Toolbar({
           >
             <RefreshCw aria-hidden size={TOOLBAR_ICON_SIZE} />
           </button>
-        </div>
-        <div
-          className="toolbar-group toolbar-group--segmented"
-          role="radiogroup"
-          aria-label="Editing tool"
-        >
-          {TOOLS.map(({ mode, label, title, icon: ToolIcon }) => (
-            <button
-              key={mode}
-              type="button"
-              role="radio"
-              aria-checked={tool === mode}
-              title={title}
-              className={`toolbar-button toolbar-button--with-icon${tool === mode ? " toolbar-button--active" : ""}`}
-              onClick={() => onToolChange(mode)}
-              disabled={editorDisabled}
-              data-tool={mode}
-            >
-              <ToolIcon aria-hidden size={TOOLBAR_ICON_SIZE} />
-              {label}
-            </button>
-          ))}
         </div>
         <div className="toolbar-options-anchor">
           <button

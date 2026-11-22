@@ -1,21 +1,25 @@
-import { Trash2 } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
+import type { RefObject } from "react";
 
 import {
   canMergeCells,
   canUnmergeCells,
   type CellRange,
 } from "../../core/index.ts";
-import type { Grid, ViewSize } from "../../core/types.ts";
+import type { Grid } from "../../core/types.ts";
 import type { GridSelection } from "../editor/editorSessionTypes.ts";
-import { useGridPanelAnchor } from "./useGridPanelAnchor.ts";
+import type { GridPanelOffset } from "./gridPanelPosition.ts";
+import { useGridPanelPosition } from "./useGridPanelPosition.ts";
 import "./GridPanel.css";
 
 const GRID_PANEL_ICON_SIZE = 14;
 
 type GridPanelProps = {
+  scrollRef: RefObject<HTMLElement | null>;
   grid: Grid;
   selection: GridSelection;
-  viewSize: ViewSize;
+  userOffset: GridPanelOffset | null;
+  onUserOffset: (offset: GridPanelOffset) => void;
   onSplitRow: () => void;
   onSplitColumn: () => void;
   onRemoveRow: () => void;
@@ -48,9 +52,11 @@ function selectionLabel(selection: GridSelection): string {
 
 /** Span and delete actions for the single selected grid (Select tool only). */
 export function GridPanel({
+  scrollRef,
   grid,
   selection,
-  viewSize,
+  userOffset,
+  onUserOffset,
   onSplitRow,
   onSplitColumn,
   onRemoveRow,
@@ -70,24 +76,48 @@ export function GridPanel({
   const canRemoveColumn = canSplitColumn && columnCount >= 2;
 
   const label = selectionLabel(selection);
-  const { panelRef, anchorStyle } = useGridPanelAnchor(grid, viewSize, label);
+  const {
+    panelRef,
+    fixedStyle,
+    onGripPointerDown,
+    onGripPointerMove,
+    onGripPointerUp,
+    onGripPointerCancel,
+  } = useGridPanelPosition({
+    scrollRef,
+    userOffset,
+    onUserOffset,
+    measureKey: `${grid.id}:${label}`,
+  });
 
   return (
     <div
-      className="grid-panel-anchor"
-      style={anchorStyle}
-      data-grid-panel-anchor={grid.id}
+      ref={panelRef}
+      className="grid-panel"
+      data-grid-panel={grid.id}
+      style={{
+        position: "fixed",
+        left: fixedStyle.left,
+        top: fixedStyle.top,
+        zIndex: 15,
+      }}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+      }}
     >
-      <div className="grid-panel-anchor__spacer" aria-hidden />
-      <div
-        ref={panelRef}
-        className="grid-panel"
-        data-grid-panel={grid.id}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-        }}
+      <button
+        type="button"
+        className="grid-panel-grip"
+        aria-label="Move panel"
+        onPointerDown={onGripPointerDown}
+        onPointerMove={onGripPointerMove}
+        onPointerUp={onGripPointerUp}
+        onPointerCancel={onGripPointerCancel}
       >
-        <span className="grid-panel-label">{label}</span>
+        <GripVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
+      </button>
+      <span className="grid-panel-label">{label}</span>
+      <div className="grid-panel-actions">
         <button
           type="button"
           className="grid-panel-button"
@@ -162,13 +192,14 @@ export function GridPanel({
         </button>
         <button
           type="button"
-          className="grid-panel-button grid-panel-button--danger grid-panel-button--icon"
+          className="grid-panel-button grid-panel-button--danger"
           aria-label="Delete grid"
           title="Delete grid"
           data-panel-action="delete-grid"
           onClick={onDeleteGrid}
         >
           <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          Delete
         </button>
       </div>
     </div>

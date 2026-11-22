@@ -1,55 +1,57 @@
-/* pointer-events: none so overlay hit-testing keeps working under the grid */
-.grid-panel-anchor {
-  position: absolute;
-  z-index: 1;
+.grid-panel {
   display: flex;
   flex-direction: column;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.grid-panel-anchor__spacer {
-  flex: 1;
-  min-height: 0;
-  pointer-events: none;
-}
-
-.grid-panel {
-  position: sticky;
-  /* content width so the chip can slide inside the anchor on both axes */
-  align-self: flex-start;
-  bottom: 6px;
-  left: 6px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
   gap: 4px;
-  margin-top: 6px;
-  padding: 4px 6px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 4px 6px 6px;
   border: 1px solid #bbb;
   border-radius: 4px;
   background: #fff;
   box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
   line-height: normal;
-  white-space: nowrap;
-  pointer-events: auto;
+}
+
+.grid-panel-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: none;
+  border-radius: 2px;
+  background: #ebebeb;
+  color: #555;
+  cursor: grab;
+}
+
+.grid-panel-grip:active {
+  cursor: grabbing;
 }
 
 .grid-panel-label {
   font-size: 0.8rem;
   color: #555;
   font-variant-numeric: tabular-nums;
-  margin-right: 2px;
+  padding: 0 2px;
+}
+
+.grid-panel-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
 }
 
 .grid-panel-button {
   font: inherit;
   font-size: 0.8rem;
-  padding: 2px 6px;
+  padding: 4px 6px;
   border: 1px solid #aaa;
   border-radius: 3px;
   background: #f5f5f5;
   cursor: pointer;
+  width: 100%;
+  text-align: center;
 }
 
 .grid-panel-button:hover:not(:disabled) {
@@ -62,15 +64,10 @@
 }
 
 .grid-panel-button--danger {
-  color: #8b0000;
-  border-color: #c08080;
-}
-
-.grid-panel-button--icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
+  gap: 4px;
+  color: #8b0000;
+  border-color: #c08080;
 }

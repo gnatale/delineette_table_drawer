@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
@@ -19,6 +20,8 @@ import { scrollTopForPage } from "./pageStackLayout.ts";
 import { useApplySimilarTables } from "./useApplySimilarTables.ts";
 import { usePageStackWindow } from "./usePageStackWindow.ts";
 import type { QuarterTurn } from "../../pdf/rotation.ts";
+import { GridPanel } from "../overlay/GridPanel.tsx";
+import type { GridPanelOffset } from "../overlay/gridPanelPosition.ts";
 import "./DocumentView.css";
 
 export type DocumentViewHandle = {
@@ -58,6 +61,8 @@ export function DocumentView({
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageStackRef = useRef<HTMLDivElement>(null);
+  const [gridPanelOffset, setGridPanelOffset] =
+    useState<GridPanelOffset | null>(null);
 
   const pageRotationOffsets = editorSession.editorState.pageRotationOffsets;
   const { layout, visible } = usePageStackWindow(
@@ -176,6 +181,28 @@ export function DocumentView({
     return result;
   }, [layout.entries, pages, showPages, visible.endIndex, visible.startIndex]);
 
+  const floatingGridPanel = useMemo(() => {
+    const sel = editorSession.selection;
+    if (editorSession.tool !== "select" || !sel) {
+      return null;
+    }
+    const grid = editorSession.editorState.grids.find(
+      (entry) => entry.id === sel.gridId,
+    );
+    if (!grid) {
+      return null;
+    }
+    return { grid, selection: sel };
+  }, [
+    editorSession.editorState.grids,
+    editorSession.selection,
+    editorSession.tool,
+  ]);
+
+  const onGridPanelOffset = useCallback((offset: GridPanelOffset) => {
+    setGridPanelOffset(offset);
+  }, []);
+
   return (
     <div
       ref={scrollRef}
@@ -220,13 +247,29 @@ export function DocumentView({
                 textBoxCache={textBoxCache}
                 spaceHeldRef={pan.spaceHeldRef}
                 onPageBackgroundSelect={onPageBackgroundSelect}
-                onApplySimilarTables={onApplySimilarTables}
-                applyingSimilarTables={applyingSimilarTables}
               />
             );
           })}
         </div>
       )}
+      {floatingGridPanel ? (
+        <GridPanel
+          scrollRef={scrollRef}
+          grid={floatingGridPanel.grid}
+          selection={floatingGridPanel.selection}
+          userOffset={gridPanelOffset}
+          onUserOffset={onGridPanelOffset}
+          onSplitRow={editorSession.onSplitRow}
+          onSplitColumn={editorSession.onSplitColumn}
+          onRemoveRow={editorSession.onRemoveRow}
+          onRemoveColumn={editorSession.onRemoveColumn}
+          onMergeCells={editorSession.onMergeCells}
+          onUnmergeCells={editorSession.onUnmergeCells}
+          onDeleteGrid={editorSession.onDeleteGrid}
+          onApplySimilarTables={onApplySimilarTables}
+          applyingSimilarTables={applyingSimilarTables}
+        />
+      ) : null}
     </div>
   );
 }

@@ -3,7 +3,6 @@ import type { RefObject } from "react";
 
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
-import { GridPanel } from "../overlay/GridPanel.tsx";
 import { PageOverlay } from "../overlay/PageOverlay.tsx";
 import { usePageOverlay } from "../overlay/usePageOverlay.ts";
 import { PageCanvas } from "./PageCanvas.tsx";
@@ -21,8 +20,6 @@ type PageFrameProps = {
   textBoxCache: TextBoxCache;
   spaceHeldRef: RefObject<boolean>;
   onPageBackgroundSelect?: (pageIndex: number) => void;
-  onApplySimilarTables: () => void;
-  applyingSimilarTables: boolean;
 };
 
 /** One PDF page with aligned canvas and grid overlay. */
@@ -37,8 +34,6 @@ export function PageFrame({
   textBoxCache,
   spaceHeldRef,
   onPageBackgroundSelect,
-  onApplySimilarTables,
-  applyingSimilarTables,
 }: PageFrameProps) {
   const frame = usePageFrame(page, scale, rotationOffset);
   const overlay = usePageOverlay({
@@ -51,15 +46,6 @@ export function PageFrame({
     spaceHeldRef,
     onPageBackgroundSelect,
   });
-
-  const panelGrid =
-    session.tool === "select" && session.selection?.gridId
-      ? session.editorState.grids.find(
-          (grid) =>
-            grid.id === session.selection!.gridId &&
-            grid.pageIndex === frame.pageIndex,
-        )
-      : null;
 
   return (
     <div
@@ -81,25 +67,6 @@ export function PageFrame({
       ) : null}
       <PageCanvas page={page} scale={scale} rotation={frame.effectiveRotate} />
       <PageOverlay {...overlay} />
-      {panelGrid && session.selection ? (
-        <GridPanel
-          grid={panelGrid}
-          selection={session.selection}
-          viewSize={{
-            viewWidth: frame.viewWidth,
-            viewHeight: frame.viewHeight,
-          }}
-          onSplitRow={session.onSplitRow}
-          onSplitColumn={session.onSplitColumn}
-          onRemoveRow={session.onRemoveRow}
-          onRemoveColumn={session.onRemoveColumn}
-          onMergeCells={session.onMergeCells}
-          onUnmergeCells={session.onUnmergeCells}
-          onDeleteGrid={session.onDeleteGrid}
-          onApplySimilarTables={onApplySimilarTables}
-          applyingSimilarTables={applyingSimilarTables}
-        />
-      ) : null}
     </div>
   );
 }

@@ -39,7 +39,8 @@ export type GridStyle = {
 };
 
 export const DEFAULT_GRID_STYLE: GridStyle = {
-  strokeColor: "#000000",
+  /* Keep a little brightness so the macOS color wheel is not a solid black disk. */
+  strokeColor: "#333333",
   strokeWidth: 0.75,
 };
 

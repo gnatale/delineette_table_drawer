@@ -228,7 +228,7 @@ type SegmentRef = {
 };
 
 type GridStyle = {
-  strokeColor: string; // e.g. "#000000"
+  strokeColor: string; // e.g. "#333333"
   strokeWidth: number; // points, default 0.75
 };
 
@@ -263,7 +263,7 @@ A segment is **drawn** (editor + export) iff it is not listed in `removedSegment
 ### 5.3 Constants
 
 - `MIN_BOUNDARY_GAP_PT = 4` — minimum distance between adjacent boundaries on the same axis.
-- Default style: black (`#000000`), width `0.75` pt, butt caps, miter joins (export sets explicit graphics state).
+- Default style: dark gray (`#333333`), width `0.75` pt, butt caps, miter joins (export sets explicit graphics state).
 
 ### 5.4 Multiple grids
 
@@ -453,7 +453,7 @@ Zip archive with extension `.zip`:
   "version": 1,
   "sourceSha256": "<hex SHA-256 of source.pdf>",
   "pageRotationOffsets": [0, 90, 0],
-  "style": { "strokeColor": "#000000", "strokeWidth": 0.75 },
+  "style": { "strokeColor": "#333333", "strokeWidth": 0.75 },
   "grids": [/* Grid[] serialized */]
 }
 ```

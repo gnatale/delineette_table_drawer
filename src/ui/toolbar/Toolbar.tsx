@@ -134,15 +134,16 @@ export function Toolbar({
             <Save aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
           <IconButton
-            variant="primary"
+            className="toolbar-pdf-button"
             aria-label="Export PDF"
-            title="Export PDF"
+            title="Export PDF including the table grids"
             disabled={editorDisabled || exportBusy}
             onClick={onExportPdf}
           >
             <FileDown aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
           <IconButton
+            className="toolbar-excel-button"
             aria-label="Export tables"
             title="Export tables to Excel"
             disabled={editorDisabled || exportBusy}
@@ -151,176 +152,176 @@ export function Toolbar({
             <FileSpreadsheet aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
         </div>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <div className="toolbar-group">
-          <IconButton
-            aria-label="Undo"
-            title="Undo (⌘Z)"
-            disabled={editorDisabled || !canUndo}
-            onClick={onUndo}
-            data-undo=""
-          >
-            <Undo2 aria-hidden size={TOOLBAR_ICON_SIZE} />
-          </IconButton>
-        </div>
-        <span className="toolbar-separator" aria-hidden="true" />
-        <div className="toolbar-options-anchor">
-          <button
-            type="button"
-            ref={optionsToggleRef}
-            className={`toolbar-options-button${optionsOpen ? " toolbar-options-button--active" : ""}`}
-            aria-label="Options"
-            title="Grid line and new-grid defaults"
-            aria-expanded={optionsOpen}
-            aria-haspopup="dialog"
-            disabled={editorDisabled}
-            onClick={onToggleClick}
-            data-options-toggle=""
-          >
-            <SlidersHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
-            Options
-          </button>
-          {optionsOpen ? (
-            <div
-              ref={optionsPanelRef}
-              className={`toolbar-options-panel toolbar-options-panel--${optionsAlign}`}
-              role="dialog"
-              aria-label="Options"
+        <div className="toolbar-cluster">
+          <div className="toolbar-group">
+            <IconButton
+              aria-label="Undo"
+              title="Undo (⌘Z)"
+              disabled={editorDisabled || !canUndo}
+              onClick={onUndo}
+              data-undo=""
             >
+              <Undo2 aria-hidden size={TOOLBAR_ICON_SIZE} />
+            </IconButton>
+          </div>
+          <span className="toolbar-separator" aria-hidden="true" />
+          <div className="toolbar-group" role="group" aria-label="Zoom">
+            <IconButton
+              onClick={onZoomOut}
+              aria-label="Zoom out"
+              title="Zoom out"
+            >
+              <ZoomOut aria-hidden size={TOOLBAR_ICON_SIZE} />
+            </IconButton>
+            <span className="toolbar-zoom-label">
+              {formatZoomPercent(scale)}
+            </span>
+            <IconButton onClick={onZoomIn} aria-label="Zoom in" title="Zoom in">
+              <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
+            </IconButton>
+            <IconButton
+              onClick={onFitWidth}
+              disabled={!documentOpen}
+              aria-label="Fit width"
+              title="Fit width"
+            >
+              <UnfoldHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
+            </IconButton>
+          </div>
+          <span className="toolbar-separator" aria-hidden="true" />
+          <div className="toolbar-options-anchor">
+            <button
+              type="button"
+              ref={optionsToggleRef}
+              className={`toolbar-options-button${optionsOpen ? " toolbar-options-button--active" : ""}`}
+              aria-label="Options"
+              title="Grid line and new-grid defaults"
+              aria-expanded={optionsOpen}
+              aria-haspopup="dialog"
+              disabled={editorDisabled}
+              onClick={onToggleClick}
+              data-options-toggle=""
+            >
+              <SlidersHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
+              Options
+            </button>
+            {optionsOpen ? (
               <div
-                className="toolbar-options-section"
-                role="group"
-                aria-label="Grid stroke"
+                ref={optionsPanelRef}
+                className={`toolbar-options-panel toolbar-options-panel--${optionsAlign}`}
+                role="dialog"
+                aria-label="Options"
               >
-                <span className="toolbar-options-heading">Grid stroke</span>
-                <label
-                  className="toolbar-field toolbar-options-field"
-                  title="Line colour for every grid"
+                <div
+                  className="toolbar-options-section"
+                  role="group"
+                  aria-label="Grid stroke"
                 >
-                  Colour
-                  <input
-                    type="color"
-                    className="toolbar-color"
-                    value={style.strokeColor}
-                    disabled={editorDisabled}
-                    onChange={(event) => {
-                      onStyleChange({
-                        ...style,
-                        strokeColor: event.target.value,
-                      });
-                    }}
-                    data-style-color=""
-                  />
-                </label>
-                <label
-                  className="toolbar-field toolbar-options-field"
-                  title="Line width in points"
+                  <span className="toolbar-options-heading">Grid stroke</span>
+                  <label
+                    className="toolbar-field toolbar-options-field"
+                    title="Line colour for every grid"
+                  >
+                    Colour
+                    <input
+                      type="color"
+                      className="toolbar-color"
+                      value={style.strokeColor}
+                      disabled={editorDisabled}
+                      onChange={(event) => {
+                        onStyleChange({
+                          ...style,
+                          strokeColor: event.target.value,
+                        });
+                      }}
+                      data-style-color=""
+                    />
+                  </label>
+                  <label
+                    className="toolbar-field toolbar-options-field"
+                    title="Line width in points"
+                  >
+                    Width
+                    <input
+                      type="number"
+                      min={0.1}
+                      max={10}
+                      step={0.25}
+                      className="toolbar-number"
+                      value={style.strokeWidth}
+                      disabled={editorDisabled}
+                      onChange={(event) => {
+                        onStyleChange({
+                          ...style,
+                          strokeWidth: parseWidth(
+                            event.target.value,
+                            style.strokeWidth,
+                          ),
+                        });
+                      }}
+                      data-style-width=""
+                    />
+                  </label>
+                </div>
+                <div
+                  className="toolbar-options-section"
+                  role="group"
+                  aria-label="New grid"
                 >
-                  Width
-                  <input
-                    type="number"
-                    min={0.1}
-                    max={10}
-                    step={0.25}
-                    className="toolbar-number"
-                    value={style.strokeWidth}
-                    disabled={editorDisabled}
-                    onChange={(event) => {
-                      onStyleChange({
-                        ...style,
-                        strokeWidth: parseWidth(
-                          event.target.value,
-                          style.strokeWidth,
-                        ),
-                      });
-                    }}
-                    data-style-width=""
-                  />
-                </label>
+                  <span className="toolbar-options-heading">New grid</span>
+                  <label
+                    className="toolbar-field toolbar-options-field"
+                    title="Derive rows and columns from the page text"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={suggestFromText}
+                      disabled={editorDisabled}
+                      onChange={(event) =>
+                        onSuggestFromTextChange(event.target.checked)
+                      }
+                      data-suggest-toggle=""
+                    />
+                    Suggest from text
+                  </label>
+                  <label
+                    className="toolbar-field toolbar-options-field"
+                    title="Rows used when suggestion is off or the page has no text"
+                  >
+                    Rows
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      className="toolbar-number"
+                      value={initialRows}
+                      disabled={editorDisabled}
+                      aria-label="Rows"
+                      onChange={onInitialRowsChange}
+                      data-fallback-rows=""
+                    />
+                  </label>
+                  <label
+                    className="toolbar-field toolbar-options-field"
+                    title="Columns used when suggestion is off or the page has no text"
+                  >
+                    Columns
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      className="toolbar-number"
+                      value={initialColumns}
+                      disabled={editorDisabled}
+                      aria-label="Columns"
+                      onChange={onInitialColumnsChange}
+                      data-fallback-columns=""
+                    />
+                  </label>
+                </div>
               </div>
-              <div
-                className="toolbar-options-section"
-                role="group"
-                aria-label="New grid"
-              >
-                <span className="toolbar-options-heading">New grid</span>
-                <label
-                  className="toolbar-field toolbar-options-field"
-                  title="Derive rows and columns from the page text"
-                >
-                  <input
-                    type="checkbox"
-                    checked={suggestFromText}
-                    disabled={editorDisabled}
-                    onChange={(event) =>
-                      onSuggestFromTextChange(event.target.checked)
-                    }
-                    data-suggest-toggle=""
-                  />
-                  Suggest from text
-                </label>
-                <label
-                  className="toolbar-field toolbar-options-field"
-                  title="Rows used when suggestion is off or the page has no text"
-                >
-                  Rows
-                  <input
-                    type="number"
-                    min={1}
-                    max={99}
-                    className="toolbar-number"
-                    value={initialRows}
-                    disabled={editorDisabled}
-                    aria-label="Rows"
-                    onChange={onInitialRowsChange}
-                    data-fallback-rows=""
-                  />
-                </label>
-                <label
-                  className="toolbar-field toolbar-options-field"
-                  title="Columns used when suggestion is off or the page has no text"
-                >
-                  Columns
-                  <input
-                    type="number"
-                    min={1}
-                    max={99}
-                    className="toolbar-number"
-                    value={initialColumns}
-                    disabled={editorDisabled}
-                    aria-label="Columns"
-                    onChange={onInitialColumnsChange}
-                    data-fallback-columns=""
-                  />
-                </label>
-              </div>
-            </div>
-          ) : null}
-        </div>
-        <div
-          className="toolbar-group toolbar-group--zoom"
-          role="group"
-          aria-label="Zoom"
-        >
-          <IconButton
-            onClick={onZoomOut}
-            aria-label="Zoom out"
-            title="Zoom out"
-          >
-            <ZoomOut aria-hidden size={TOOLBAR_ICON_SIZE} />
-          </IconButton>
-          <span className="toolbar-zoom-label">{formatZoomPercent(scale)}</span>
-          <IconButton onClick={onZoomIn} aria-label="Zoom in" title="Zoom in">
-            <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            onClick={onFitWidth}
-            disabled={!documentOpen}
-            aria-label="Fit width"
-            title="Fit width"
-          >
-            <UnfoldHorizontal aria-hidden size={TOOLBAR_ICON_SIZE} />
-          </IconButton>
+            ) : null}
+          </div>
         </div>
       </div>
     </header>

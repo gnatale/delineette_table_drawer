@@ -18,10 +18,18 @@
 .toolbar-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex: 1;
   min-width: 0;
   gap: 10px;
   flex-wrap: nowrap;
+}
+
+.toolbar-cluster {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10px;
 }
 
 .toolbar-group {
@@ -31,8 +39,21 @@
   gap: 2px;
 }
 
-.toolbar-group--zoom {
-  margin-left: auto;
+.toolbar-pdf-button {
+  color: var(--color-accent);
+}
+
+.toolbar-pdf-button:hover:not(:disabled) {
+  color: var(--color-accent-hover);
+}
+
+/* Microsoft Excel green */
+.toolbar-excel-button {
+  color: #217346;
+}
+
+.toolbar-excel-button:hover:not(:disabled) {
+  color: #185c37;
 }
 
 .toolbar-separator {
@@ -195,10 +216,6 @@
   .toolbar-actions {
     flex-wrap: wrap;
     width: 100%;
-  }
-
-  .toolbar-group--zoom {
-    margin-left: 0;
   }
 
   .toolbar-zoom-label {

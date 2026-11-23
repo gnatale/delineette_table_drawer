@@ -3,7 +3,7 @@ import "./PageOverlay.css";
 
 type PageOverlayProps = PageOverlayModel;
 
-/** SVG grid overlay aligned to the page canvas view box. */
+/** Grid overlay for one page: SVG lines on the canvas, plus hover labels on the grips. */
 export function PageOverlay({
   pageIndex,
   viewWidth,
@@ -14,119 +14,136 @@ export function PageOverlay({
   rubberBand,
   selectionChrome,
   pointerHitHighlight,
+  handleLabel,
   pointerHandlers,
 }: PageOverlayProps) {
   return (
-    <svg
-      className={`page-overlay ${cursorClass}`}
-      data-page-overlay={pageIndex}
-      viewBox={`0 0 ${viewWidth} ${viewHeight}`}
-      preserveAspectRatio="none"
-      {...pointerHandlers}
-    >
-      {rubberBand && (
-        <rect
-          className="page-overlay__rubber-band"
-          x={rubberBand.xMin}
-          y={rubberBand.yMin}
-          width={rubberBand.xMax - rubberBand.xMin}
-          height={rubberBand.yMax - rubberBand.yMin}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
-      {activeSegments.map((segment) => (
-        <SegmentLine key={segment.key} segment={segment} stroke={stroke} />
-      ))}
-      {selectionChrome && (
-        <g data-selection="true" className="page-overlay__selection">
-          {selectionChrome.cellRect && (
-            <rect
-              className="page-overlay__selection-cell"
-              x={selectionChrome.cellRect.xMin}
-              y={selectionChrome.cellRect.yMin}
-              width={
-                selectionChrome.cellRect.xMax - selectionChrome.cellRect.xMin
-              }
-              height={
-                selectionChrome.cellRect.yMax - selectionChrome.cellRect.yMin
-              }
-            />
-          )}
+    <>
+      <svg
+        className={`page-overlay ${cursorClass}`}
+        data-page-overlay={pageIndex}
+        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+        preserveAspectRatio="none"
+        {...pointerHandlers}
+      >
+        {rubberBand && (
           <rect
-            className="page-overlay__selection-bbox"
-            x={selectionChrome.xMin}
-            y={selectionChrome.yMin}
-            width={selectionChrome.xMax - selectionChrome.xMin}
-            height={selectionChrome.yMax - selectionChrome.yMin}
+            className="page-overlay__rubber-band"
+            x={rubberBand.xMin}
+            y={rubberBand.yMin}
+            width={rubberBand.xMax - rubberBand.xMin}
+            height={rubberBand.yMax - rubberBand.yMin}
             vectorEffect="non-scaling-stroke"
           />
-          {selectionChrome.columnTicks.map((tick, index) => (
-            <line
-              key={`c-${index}`}
-              x1={tick.x}
-              y1={tick.y1}
-              x2={tick.x}
-              y2={tick.y2}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-          {selectionChrome.rowTicks.map((tick, index) => (
-            <line
-              key={`r-${index}`}
-              x1={tick.x1}
-              y1={tick.y}
-              x2={tick.x2}
-              y2={tick.y}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-          {selectionChrome.selectionHandle && (
+        )}
+        {activeSegments.map((segment) => (
+          <SegmentLine key={segment.key} segment={segment} stroke={stroke} />
+        ))}
+        {selectionChrome && (
+          <g data-selection="true" className="page-overlay__selection">
+            {selectionChrome.cellRect && (
+              <rect
+                className="page-overlay__selection-cell"
+                x={selectionChrome.cellRect.xMin}
+                y={selectionChrome.cellRect.yMin}
+                width={
+                  selectionChrome.cellRect.xMax - selectionChrome.cellRect.xMin
+                }
+                height={
+                  selectionChrome.cellRect.yMax - selectionChrome.cellRect.yMin
+                }
+              />
+            )}
             <rect
-              className="page-overlay__selection-handle"
-              x={
-                selectionChrome.selectionHandle.x -
-                selectionChrome.selectionHandle.size
-              }
-              y={
-                selectionChrome.selectionHandle.y -
-                selectionChrome.selectionHandle.size
-              }
-              width={selectionChrome.selectionHandle.size}
-              height={selectionChrome.selectionHandle.size}
+              className="page-overlay__selection-bbox"
+              x={selectionChrome.xMin}
+              y={selectionChrome.yMin}
+              width={selectionChrome.xMax - selectionChrome.xMin}
+              height={selectionChrome.yMax - selectionChrome.yMin}
               vectorEffect="non-scaling-stroke"
             />
-          )}
-          {selectionChrome.headerHandle && (
-            <rect
-              className="page-overlay__header-handle"
-              data-header-handle="true"
-              data-header-prefix={selectionChrome.headerHandle.prefix}
-              x={selectionChrome.headerHandle.xMin}
-              y={
-                selectionChrome.headerHandle.y -
-                selectionChrome.headerHandle.thickness / 2
-              }
-              width={
-                selectionChrome.headerHandle.xMax -
-                selectionChrome.headerHandle.xMin
-              }
-              height={selectionChrome.headerHandle.thickness}
-              vectorEffect="non-scaling-stroke"
-            />
-          )}
-        </g>
+            {selectionChrome.columnTicks.map((tick, index) => (
+              <line
+                key={`c-${index}`}
+                x1={tick.x}
+                y1={tick.y1}
+                x2={tick.x}
+                y2={tick.y2}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {selectionChrome.rowTicks.map((tick, index) => (
+              <line
+                key={`r-${index}`}
+                x1={tick.x1}
+                y1={tick.y}
+                x2={tick.x2}
+                y2={tick.y}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {selectionChrome.selectionHandle && (
+              <rect
+                className="page-overlay__selection-handle"
+                x={
+                  selectionChrome.selectionHandle.x -
+                  selectionChrome.selectionHandle.size
+                }
+                y={
+                  selectionChrome.selectionHandle.y -
+                  selectionChrome.selectionHandle.size
+                }
+                width={selectionChrome.selectionHandle.size}
+                height={selectionChrome.selectionHandle.size}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {selectionChrome.headerHandle && (
+              <rect
+                className="page-overlay__header-handle"
+                data-header-handle="true"
+                data-header-prefix={selectionChrome.headerHandle.prefix}
+                x={selectionChrome.headerHandle.xMin}
+                y={
+                  selectionChrome.headerHandle.y -
+                  selectionChrome.headerHandle.thickness / 2
+                }
+                width={
+                  selectionChrome.headerHandle.xMax -
+                  selectionChrome.headerHandle.xMin
+                }
+                height={selectionChrome.headerHandle.thickness}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+          </g>
+        )}
+        {pointerHitHighlight && (
+          <line
+            className="page-overlay__pointer-hit"
+            x1={pointerHitHighlight.x1}
+            y1={pointerHitHighlight.y1}
+            x2={pointerHitHighlight.x2}
+            y2={pointerHitHighlight.y2}
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
+      </svg>
+      {handleLabel && (
+        <div
+          key={handleLabel.kind}
+          className="page-overlay__handle-label"
+          style={{
+            left: `${handleLabel.leftPercent}%`,
+            top: `${handleLabel.topPercent}%`,
+          }}
+          role="tooltip"
+          data-handle-label={handleLabel.kind}
+        >
+          {handleLabel.text}
+        </div>
       )}
-      {pointerHitHighlight && (
-        <line
-          className="page-overlay__pointer-hit"
-          x1={pointerHitHighlight.x1}
-          y1={pointerHitHighlight.y1}
-          x2={pointerHitHighlight.x2}
-          y2={pointerHitHighlight.y2}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
-    </svg>
+    </>
   );
 }
 

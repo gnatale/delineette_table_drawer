@@ -42,6 +42,7 @@ import {
   selectionChromeForPage,
   type PointerHitHighlight,
 } from "./overlayPaint.ts";
+import { handleHoverLabel } from "./handleHoverLabel.ts";
 import { snapHeaderBoundaryIndex } from "./headerHandleSnap.ts";
 import {
   overlayCursorClass,
@@ -817,11 +818,30 @@ export function usePageOverlay({
     activeGesture,
   });
 
+  const handleLabel = useMemo(
+    () =>
+      handleHoverLabel({
+        pointerHit,
+        selectionChrome,
+        viewWidth: frame.viewWidth,
+        viewHeight: frame.viewHeight,
+        gestureActive: activeGesture !== null,
+      }),
+    [
+      activeGesture,
+      frame.viewHeight,
+      frame.viewWidth,
+      pointerHit,
+      selectionChrome,
+    ],
+  );
+
   return {
     pageIndex: frame.pageIndex,
     viewWidth: frame.viewWidth,
     viewHeight: frame.viewHeight,
     cursorClass,
+    handleLabel,
     stroke,
     activeSegments,
     rubberBand,

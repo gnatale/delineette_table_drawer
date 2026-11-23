@@ -47,6 +47,7 @@ export {
   type ToggleSegmentResult,
 } from "./toggleSegment.ts";
 export { dragBoundary, moveGrid, type DragBoundaryAxis } from "./geometry.ts";
+export { subdivideDraggedOuterSpan } from "./subdivideOuterSpan.ts";
 export {
   splitColumnSpan,
   splitRowSpan,

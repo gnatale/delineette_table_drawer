@@ -13,6 +13,7 @@ import {
   deleteGrid,
   dragBoundary,
   finishGesture,
+  subdivideDraggedOuterSpan,
   gridWithHeaderPrefix,
   moveGrid,
   removeColumnSpan,
@@ -36,6 +37,7 @@ import {
   type Grid,
   type GridStyle,
   type History,
+  type TextRun,
   type ViewSize,
 } from "../../core/index.ts";
 import {
@@ -71,6 +73,7 @@ export function useEditorSession(
     emptyHistory(initialState),
   );
   const gestureBaselineRef = useRef<EditorState | null>(null);
+  const outerSuggestGenerationRef = useRef(0);
   const [tool, setTool] = useState<EditorTool>("select");
   const [suggestFromText, setSuggestFromText] = useState(true);
   const [initialRows, setInitialRows] = useState(DEFAULT_INITIAL_ROWS);
@@ -105,6 +108,12 @@ export function useEditorSession(
 
   /** Start of a drag that should be one undo step; see `finishGesture` in `core/history.ts`. */
   const beginGesture = useCallback(() => {
+    if (gestureBaselineRef.current !== null) {
+      const stuckBaseline = gestureBaselineRef.current;
+      gestureBaselineRef.current = null;
+      outerSuggestGenerationRef.current += 1;
+      setHistory((prev) => finishGesture(prev, stuckBaseline));
+    }
     gestureBaselineRef.current = history.present;
   }, [history.present]);
 
@@ -114,8 +123,57 @@ export function useEditorSession(
       return;
     }
     gestureBaselineRef.current = null;
+    outerSuggestGenerationRef.current += 1;
     setHistory((prev) => finishGesture(prev, baseline));
   }, []);
+
+  const captureOuterBoundarySuggestGeneration = useCallback(
+    () => outerSuggestGenerationRef.current,
+    [],
+  );
+
+  /** Commits `releasedGrid` (the pointer-up drag) plus any text subdivision as one undo step.
+   * Ignores the call when a newer gesture already finished this drag. */
+  const completeOuterBoundaryDragWithSuggestion = useCallback(
+    (
+      generation: number,
+      releasedGrid: Grid,
+      axis: DragBoundaryAxis,
+      boundaryIndex: number,
+      runs: TextRun[],
+    ) => {
+      if (generation !== outerSuggestGenerationRef.current) {
+        return;
+      }
+      const baseline = gestureBaselineRef.current;
+      if (baseline === null) {
+        return;
+      }
+      gestureBaselineRef.current = null;
+      outerSuggestGenerationRef.current += 1;
+      setHistory((prev) => {
+        if (!prev.present.grids.some((grid) => grid.id === releasedGrid.id)) {
+          return finishGesture(prev, baseline);
+        }
+        const nextGrid = subdivideDraggedOuterSpan(
+          releasedGrid,
+          axis,
+          boundaryIndex,
+          runs,
+        );
+        const nextPresent = replaceGridInState(
+          prev.present,
+          releasedGrid.id,
+          nextGrid,
+        );
+        return finishGesture(
+          { past: prev.past, present: nextPresent },
+          baseline,
+        );
+      });
+    },
+    [],
+  );
 
   /** Live drag feedback: swaps one grid in `present` via `replacePresent` so
    * pointer moves do not grow the undo stack; `endGesture` commits the whole drag. */
@@ -481,6 +539,8 @@ export function useEditorSession(
     applyCreateUniformGridResult,
     beginGesture,
     endGesture,
+    captureOuterBoundarySuggestGeneration,
+    completeOuterBoundaryDragWithSuggestion,
     onMoveGrid,
     onNudgeGrid,
     onDragBoundary,

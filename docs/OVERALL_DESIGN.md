@@ -352,6 +352,8 @@ Drag near an internal or edge boundary:
 - Edge boundaries also clamp to `[0, viewWidth]` or `[0, viewHeight]` on that axis.
 - Segments on that boundary remain removed or present; dragging does not recreate removed segments.
 
+When **Suggest from text** is enabled and the user drags an **outer** edge (not an internal boundary) so the coordinate actually changes, the editor re-runs text-based suggestion on the **resized span only** (full grid extent on the perpendicular axis). Only boundaries on the dragged axis are inserted (`row` drag → new horizontal lines; `column` drag → new vertical lines). Internal boundary drags and drags with suggest off stay a single-coordinate resize. The drag and any new boundaries commit as one undo step.
+
 ### 6.5 Add row or column (split span)
 
 User selects a row span or column span (or uses context action on selection), then **split at midpoint** of that span.

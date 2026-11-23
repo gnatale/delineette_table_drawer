@@ -171,6 +171,62 @@ test("moves the selected grid when dragging the interior", async ({ page }) => {
   }
 });
 
+test("adds row boundaries when dragging the bottom outer edge with suggest on", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, { suggestFromText: true });
+  await dragInViewSpace(page, 0, { x: 80, y: 87 }, { x: 456, y: 110 });
+
+  await page.getByRole("radio", { name: "Select" }).click();
+  const overlay = pageOverlay(page, 0);
+  const beforeYs = horizontalLineYs(await readSegmentLines(overlay));
+  expect(beforeYs).toHaveLength(2);
+  const bottomY = Math.max(...beforeYs);
+  const beforeXs = verticalLineXs(await readSegmentLines(overlay));
+
+  await dragInViewSpace(
+    page,
+    0,
+    { x: 260, y: bottomY - 2 },
+    { x: 260, y: 157 },
+  );
+
+  await expect
+    .poll(async () => horizontalLineYs(await readSegmentLines(overlay)).length)
+    .toBeGreaterThan(2);
+  const afterXs = verticalLineXs(await readSegmentLines(overlay));
+  expect(afterXs).toEqual(beforeXs);
+});
+
+test("does not subdivide the last row when suggest is off", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await armCreateGridTool(page, {
+    suggestFromText: false,
+    rows: "1",
+    columns: "3",
+  });
+  await dragInViewSpace(page, 0, { x: 80, y: 87 }, { x: 456, y: 110 });
+
+  await page.getByRole("radio", { name: "Select" }).click();
+  const overlay = pageOverlay(page, 0);
+  const beforeYs = horizontalLineYs(await readSegmentLines(overlay));
+  expect(beforeYs).toHaveLength(2);
+  const bottomY = Math.max(...beforeYs);
+
+  await dragInViewSpace(
+    page,
+    0,
+    { x: 260, y: bottomY - 2 },
+    { x: 260, y: 157 },
+  );
+
+  const afterYs = horizontalLineYs(await readSegmentLines(overlay));
+  expect(afterYs).toHaveLength(2);
+});
+
 test("drags an internal vertical boundary and clamps to the neighbor gap", async ({
   page,
 }) => {

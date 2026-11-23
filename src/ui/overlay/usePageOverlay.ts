@@ -9,7 +9,11 @@ import {
 } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
-import { MIN_BOUNDARY_GAP_PT, suggestGridFromText } from "../../core/index.ts";
+import {
+  dragBoundary,
+  MIN_BOUNDARY_GAP_PT,
+  suggestGridFromText,
+} from "../../core/index.ts";
 import type { Grid, Rect, ViewSize } from "../../core/types.ts";
 import {
   clientPointToView,
@@ -126,6 +130,29 @@ function rectLargeEnough(rect: Rect): boolean {
   );
 }
 
+function isOuterTableBoundary(
+  axis: "column" | "row",
+  boundaryIndex: number,
+  grid: Grid,
+): boolean {
+  const count =
+    axis === "row" ? grid.rowBoundaries.length : grid.colBoundaries.length;
+  return boundaryIndex === 0 || boundaryIndex === count - 1;
+}
+
+function outerBoundaryCoordinateChanged(
+  startGrid: Grid,
+  current: Grid,
+  axis: "column" | "row",
+  boundaryIndex: number,
+): boolean {
+  const startBounds =
+    axis === "row" ? startGrid.rowBoundaries : startGrid.colBoundaries;
+  const endBounds =
+    axis === "row" ? current.rowBoundaries : current.colBoundaries;
+  return startBounds[boundaryIndex] !== endBounds[boundaryIndex];
+}
+
 /**
  * Pointer gestures and hit-testing for one page overlay. Converts
  * events to view space and delegates edits to the editor session.
@@ -189,18 +216,25 @@ export function usePageOverlay({
 
   const view = useMemo(() => viewSizeFromFrame(frame), [frame]);
 
+  const releasePointerCapture = useCallback(
+    (event: ReactPointerEvent<SVGSVGElement>) => {
+      const el = event.currentTarget;
+      if (el.hasPointerCapture(event.pointerId)) {
+        el.releasePointerCapture(event.pointerId);
+      }
+    },
+    [],
+  );
+
   const cancelGesture = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
       session.endGesture();
       gestureRef.current = null;
       setRubberBand(null);
       setCreatePointer(null);
-      const el = event.currentTarget;
-      if (el.hasPointerCapture(event.pointerId)) {
-        el.releasePointerCapture(event.pointerId);
-      }
+      releasePointerCapture(event);
     },
-    [session],
+    [releasePointerCapture, session],
   );
 
   const finishCreate = useCallback(
@@ -271,6 +305,33 @@ export function usePageOverlay({
       textBoxCache,
       view,
     ],
+  );
+
+  const finishOuterBoundarySuggest = useCallback(
+    async (
+      gesture: Extract<GestureState, { kind: "boundary" }>,
+      releasedGrid: Grid,
+      generationDocument: PDFDocumentProxy | null,
+    ) => {
+      const generation = session.captureOuterBoundarySuggestGeneration();
+      const runs = await textBoxCache.getTextRuns({
+        page,
+        geometry: frame.geometry,
+        effectiveRotate: frame.effectiveRotate,
+      });
+      if (documentRef.current !== generationDocument) {
+        session.endGesture();
+        return;
+      }
+      session.completeOuterBoundaryDragWithSuggestion(
+        generation,
+        releasedGrid,
+        gesture.axis,
+        gesture.boundaryIndex,
+        runs,
+      );
+    },
+    [frame.effectiveRotate, frame.geometry, page, session, textBoxCache],
   );
 
   const updatePointerHit = useCallback(
@@ -612,11 +673,71 @@ export function usePageOverlay({
         if (rect) {
           void finishCreate(rect, documentRef.current);
         }
+        cancelGesture(event);
+        return;
+      }
+
+      if (gesture.kind === "boundary" && session.suggestFromText) {
+        const point = pointFromPointer(event, frame);
+        /* editorState can still be the pointer-down grid: pointermove previews
+         * update history, but that render often has not committed before pointerup. */
+        if (
+          point &&
+          isOuterTableBoundary(
+            gesture.axis,
+            gesture.boundaryIndex,
+            gesture.startGrid,
+          )
+        ) {
+          const coordinate = gesture.axis === "column" ? point.x : point.y;
+          const released = dragBoundary(
+            gesture.startGrid,
+            gesture.axis,
+            gesture.boundaryIndex,
+            coordinate,
+            view,
+          );
+          if (
+            outerBoundaryCoordinateChanged(
+              gesture.startGrid,
+              released,
+              gesture.axis,
+              gesture.boundaryIndex,
+            )
+          ) {
+            session.onDragBoundary(
+              gesture.gridId,
+              gesture.startGrid,
+              gesture.axis,
+              gesture.boundaryIndex,
+              coordinate,
+              view,
+            );
+            const snapshot = gesture;
+            gestureRef.current = null;
+            releasePointerCapture(event);
+            void finishOuterBoundarySuggest(
+              snapshot,
+              released,
+              documentRef.current,
+            );
+            return;
+          }
+        }
       }
 
       cancelGesture(event);
     },
-    [cancelGesture, createPointer, finishCreate, frame],
+    [
+      cancelGesture,
+      createPointer,
+      finishCreate,
+      finishOuterBoundarySuggest,
+      frame,
+      releasePointerCapture,
+      session,
+      view,
+    ],
   );
 
   const onPointerLeave = useCallback(() => {

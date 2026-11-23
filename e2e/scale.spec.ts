@@ -8,10 +8,13 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("rotation controls disabled before a PDF is open", async ({ page }) => {
+test("page sidebar controls hidden before a PDF is open", async ({ page }) => {
+  await expect(
+    page.getByRole("button", { name: "Pages", exact: true }),
+  ).toBeDisabled();
   await expect(
     page.getByRole("button", { name: "Rotate 90 degrees clockwise" }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
 });
 
 test("releasing Space after pan does not re-trigger zoom on the focused button", async ({
@@ -134,7 +137,6 @@ test("a page narrower than the viewport stays fully visible and centered", async
 test("virtualizes offscreen pages on a multipage PDF", async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await openPdfFixture(page, MULTIPAGE);
-  await page.getByRole("button", { name: "Show page list" }).click();
   await expect(
     page.getByRole("button", { name: "Page 1", exact: true }),
   ).toBeVisible();
@@ -149,7 +151,6 @@ test("rotate CW on two selected pages shows offset indicator", async ({
   page,
 }) => {
   await openPdfFixture(page, "test-fixtures/multipage-blank.pdf");
-  await page.getByRole("button", { name: "Show page list" }).click();
   await page.getByRole("button", { name: "Page 1" }).click();
   await page
     .getByRole("button", { name: "Page 2" })
@@ -161,18 +162,18 @@ test("rotate CW on two selected pages shows offset indicator", async ({
   await expect(
     page
       .getByRole("button", { name: "Page 1" })
-      .locator(".page-sidebar__rotation"),
+      .locator(".page-sidebar__badge"),
   ).toHaveText("90°");
   await expect(
     page
       .getByRole("button", { name: "Page 2" })
-      .locator(".page-sidebar__rotation"),
+      .locator(".page-sidebar__badge"),
   ).toHaveText("90°");
 
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(
     page
       .getByRole("button", { name: "Page 1" })
-      .locator(".page-sidebar__rotation"),
+      .locator(".page-sidebar__badge"),
   ).toHaveCount(0);
 });

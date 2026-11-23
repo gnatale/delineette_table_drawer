@@ -201,7 +201,7 @@ Some PDFs declare an incorrect `/Rotate` (0, 90, 180, or 270) while page content
 - **Project file** persists `rotationOffset` per page (§8.2). Stored boundaries are view space at the saved effective rotation. `source.pdf` inside the zip stays unchanged.
 - **Export** writes `effectiveRotate` into each exported page’s `/Rotate` via pdf-lib (§9.7). Grid strokes are converted view space → PDF and appended with the same effective rotation as display. This fixes wrong rotation metadata for downstream viewers when content was drawn for the uncorrected box.
 
-**UI:** Page sidebar or toolbar actions: select one or more pages, **Rotate 90° CW**, **Rotate 90° CCW**, **Reset rotation** (set `rotationOffset` so `effectiveRotate === pdfRotate`, i.e. offset back to `0`). Show a small indicator when `rotationOffset !== 0`.
+**UI:** Page sidebar header: select one or more pages in the list, then **Rotate 90° CW**, **Rotate 90° CCW**, or **Reset rotation** (set `rotationOffset` so `effectiveRotate === pdfRotate`, i.e. offset back to `0`). Show a small indicator when `rotationOffset !== 0`. A **Pages** toggle in the toolbar shows or hides the sidebar.
 
 **Scope limit:** This corrects **metadata and viewing/export alignment** for the common “wrong `/Rotate` flag” case. It does not rotate existing vector/text content inside the stream when the artwork itself is sideways.
 
@@ -414,7 +414,7 @@ Does not modify `sourcePdfBytes`. Triggers re-render of affected pages only. One
 
 ### 7.1 Layout
 
-- **Toolbar:** Open PDF, save project, load project, export PDF, **export tables** (one `.xlsx` workbook: one sheet per grid, cell text from the PDF text layer, merged cells and header rows reflected in the sheet), undo; tool mode (select / create grid); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); **page rotation** (CW / CCW / reset) applying to the current page selection. Rotation removes grids on each page whose effective rotation changes (§6.9).
+- **Toolbar:** **Pages** sidebar toggle; Open PDF, load project, save project, export PDF, **export tables** (one `.xlsx` workbook: one sheet per grid, cell text from the PDF text layer, merged cells and header rows reflected in the sheet), undo; tool mode (select / create grid); **create grid:** “Suggest from text” toggle (default on when page has text), row/column inputs for **uniform fallback** only; global line style (color and width, §5.1); zoom and fit. Rotation is on the page sidebar (§4.6), not the toolbar.
 - **Main area:** Vertically stacked pages (or virtualized list for large documents). Each page: canvas (pdf.js) + SVG overlay aligned to the same viewport transform (`effectiveRotate`).
 - **Sidebar (optional):** Page thumbnails with multi-select, rotation indicator when corrected, list of grids on current page, warnings (e.g. grids on missing pages after reload).
 

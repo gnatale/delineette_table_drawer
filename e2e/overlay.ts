@@ -43,6 +43,14 @@ export async function armCreateGridTool(
       .getByRole("spinbutton", { name: "Columns" })
       .fill(options.columns);
   }
+  if (needsOptionsPanel) {
+    const toggle = page.getByRole("button", { name: "Options" });
+    const panel = page.getByRole("dialog", { name: "Options" });
+    if (await panel.isVisible()) {
+      await toggle.click();
+      await panel.waitFor({ state: "hidden" });
+    }
+  }
 }
 
 const repoRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -89,27 +97,42 @@ export function viewPointToClient(
   };
 }
 
-async function clientPointOnOverlay(
+/** View-space point as CSS pixels relative to the overlay SVG's top-left. */
+export function viewPointToOverlayPosition(
+  view: ViewBoxSize,
+  point: { x: number; y: number },
+  overlayBox: { width: number; height: number },
+): { x: number; y: number } {
+  return {
+    x: (point.x / view.viewWidth) * overlayBox.width,
+    y: (point.y / view.viewHeight) * overlayBox.height,
+  };
+}
+
+async function overlayBoxAndView(
   page: Page,
   pageIndex: number,
-  viewPoint: { x: number; y: number },
-): Promise<{ x: number; y: number }> {
+): Promise<{
+  overlay: Locator;
+  box: { x: number; y: number; width: number; height: number };
+  view: ViewBoxSize;
+}> {
   const overlay = pageOverlay(page, pageIndex);
   const box = await overlay.boundingBox();
   if (!box) {
     throw new Error(`page overlay ${pageIndex} has no layout box`);
   }
   const view = await readViewBox(overlay);
-  return viewPointToClient(box, view, viewPoint);
+  return { overlay, box, view };
 }
 
-/** Opens a PDF via the hidden toolbar file input and waits for page 1 canvas. */
+/** Opens a PDF via the hidden app file input and waits for page 1 canvas. */
 export async function openPdfFixture(
   page: Page,
   relativePath: string,
 ): Promise<void> {
   await page
-    .locator('.toolbar-file-input[accept*=".pdf"]')
+    .locator('.app-file-input[accept*=".pdf"]')
     .setInputFiles(fixturePath(relativePath));
   await page.locator('[data-page-number="1"]').waitFor({ state: "visible" });
   await pageOverlay(page, 0).waitFor({ state: "visible" });
@@ -122,12 +145,12 @@ export async function dragInViewSpace(
   from: { x: number; y: number },
   to: { x: number; y: number },
 ): Promise<void> {
-  const start = await clientPointOnOverlay(page, pageIndex, from);
-  const end = await clientPointOnOverlay(page, pageIndex, to);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down({ button: "left" });
-  await page.mouse.move(end.x, end.y);
-  await page.mouse.up({ button: "left" });
+  const { overlay, box, view } = await overlayBoxAndView(page, pageIndex);
+  await overlay.dragTo(overlay, {
+    sourcePosition: viewPointToOverlayPosition(view, from, box),
+    targetPosition: viewPointToOverlayPosition(view, to, box),
+    force: true,
+  });
 }
 
 /** Single primary click at a view-space point on the overlay. */
@@ -136,8 +159,11 @@ export async function clickInViewSpace(
   pageIndex: number,
   point: { x: number; y: number },
 ): Promise<void> {
-  const client = await clientPointOnOverlay(page, pageIndex, point);
-  await page.mouse.click(client.x, client.y);
+  const { overlay, box, view } = await overlayBoxAndView(page, pageIndex);
+  await overlay.click({
+    position: viewPointToOverlayPosition(view, point, box),
+    force: true,
+  });
 }
 
 export type SegmentLineCoords = {

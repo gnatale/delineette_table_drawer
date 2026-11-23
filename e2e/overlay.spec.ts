@@ -764,7 +764,6 @@ test("apply grid to similar tables copies columns to the second page", async ({
     .getByRole("button", { name: "Apply grid to similar tables" })
     .click();
 
-  await page.getByRole("button", { name: "Show page list" }).click();
   await page.getByRole("button", { name: "Page 2", exact: true }).click();
   const overlay1 = pageOverlay(page, 1);
   await expect

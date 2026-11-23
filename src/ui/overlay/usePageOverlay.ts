@@ -43,6 +43,10 @@ import {
   type PointerHitHighlight,
 } from "./overlayPaint.ts";
 import { snapHeaderBoundaryIndex } from "./headerHandleSnap.ts";
+import {
+  overlayCursorClass,
+  type ActiveGestureCursor,
+} from "./overlayCursor.ts";
 
 type UsePageOverlayArgs = {
   page: PDFPageProxy;
@@ -102,6 +106,27 @@ type GestureState =
 
 function viewSizeFromFrame(frame: PageFrameData): ViewSize {
   return { viewWidth: frame.viewWidth, viewHeight: frame.viewHeight };
+}
+
+function activeGestureCursor(
+  gesture: GestureState | null,
+): ActiveGestureCursor | null {
+  if (!gesture) {
+    return null;
+  }
+  if (gesture.kind === "move") {
+    return { kind: "move" };
+  }
+  if (gesture.kind === "boundary") {
+    return { kind: "boundary", axis: gesture.axis };
+  }
+  if (gesture.kind === "selection-range") {
+    return { kind: "selection-handle" };
+  }
+  if (gesture.kind === "header-handle") {
+    return { kind: "header-handle" };
+  }
+  return null;
 }
 
 function pointFromPointer(
@@ -168,8 +193,15 @@ export function usePageOverlay({
   onPageBackgroundSelect,
 }: UsePageOverlayArgs) {
   const gestureRef = useRef<GestureState | null>(null);
+  const [activeGesture, setActiveGesture] =
+    useState<ActiveGestureCursor | null>(null);
   const documentRef = useRef(document);
   const sessionRef = useRef(session);
+
+  const assignGesture = useCallback((gesture: GestureState | null) => {
+    gestureRef.current = gesture;
+    setActiveGesture(activeGestureCursor(gesture));
+  }, []);
 
   useEffect(() => {
     documentRef.current = document;
@@ -196,9 +228,9 @@ export function usePageOverlay({
       ) {
         sessionRef.current.endGesture();
       }
-      gestureRef.current = null;
+      assignGesture(null);
     };
-  }, []);
+  }, [assignGesture]);
 
   const [pointerHit, setPointerHit] = useState<SelectHit | null>(null);
   const [rubberBand, setRubberBand] = useState<Rect | null>(null);
@@ -229,12 +261,12 @@ export function usePageOverlay({
   const cancelGesture = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
       session.endGesture();
-      gestureRef.current = null;
+      assignGesture(null);
       setRubberBand(null);
       setCreatePointer(null);
       releasePointerCapture(event);
     },
-    [releasePointerCapture, session],
+    [assignGesture, releasePointerCapture, session],
   );
 
   const finishCreate = useCallback(
@@ -411,12 +443,12 @@ export function usePageOverlay({
       event.currentTarget.setPointerCapture(event.pointerId);
 
       if (session.tool === "create") {
-        gestureRef.current = {
+        assignGesture({
           kind: "create",
           pointerId: event.pointerId,
           start: point,
           scale,
-        };
+        });
         setCreatePointer(point);
         setRubberBand({
           xMin: point.x,
@@ -458,14 +490,14 @@ export function usePageOverlay({
           cancelGesture(event);
           return;
         }
-        gestureRef.current = {
+        assignGesture({
           kind: "selection-range",
           pointerId: event.pointerId,
           gridId: hit.gridId,
           anchorRow: selected.rowStart,
           anchorColumn: selected.columnStart,
           scale,
-        };
+        });
         return;
       }
 
@@ -476,13 +508,13 @@ export function usePageOverlay({
           return;
         }
         session.beginGesture();
-        gestureRef.current = {
+        assignGesture({
           kind: "header-handle",
           pointerId: event.pointerId,
           gridId: hit.gridId,
           startGrid: grid,
           scale,
-        };
+        });
         return;
       }
 
@@ -493,7 +525,7 @@ export function usePageOverlay({
           return;
         }
         session.beginGesture();
-        gestureRef.current = {
+        assignGesture({
           kind: "boundary",
           pointerId: event.pointerId,
           gridId: hit.gridId,
@@ -501,7 +533,7 @@ export function usePageOverlay({
           axis: hit.axis,
           boundaryIndex: hit.boundaryIndex,
           scale,
-        };
+        });
         return;
       }
 
@@ -518,20 +550,21 @@ export function usePageOverlay({
           return;
         }
         session.beginGesture();
-        gestureRef.current = {
+        assignGesture({
           kind: "move",
           pointerId: event.pointerId,
           gridId: hit.gridId,
           startGrid: gridForMove,
           start: point,
           scale,
-        };
+        });
         return;
       }
 
       cancelGesture(event);
     },
     [
+      assignGesture,
       cancelGesture,
       frame,
       onPageBackgroundSelect,
@@ -714,7 +747,7 @@ export function usePageOverlay({
               view,
             );
             const snapshot = gesture;
-            gestureRef.current = null;
+            assignGesture(null);
             releasePointerCapture(event);
             void finishOuterBoundarySuggest(
               snapshot,
@@ -729,6 +762,7 @@ export function usePageOverlay({
       cancelGesture(event);
     },
     [
+      assignGesture,
       cancelGesture,
       createPointer,
       finishCreate,
@@ -741,8 +775,12 @@ export function usePageOverlay({
   );
 
   const onPointerLeave = useCallback(() => {
+    /* Leave clears hover hit only; an active drag keeps its cursor via activeGesture. */
+    if (activeGesture) {
+      return;
+    }
     setPointerHit(null);
-  }, []);
+  }, [activeGesture]);
 
   const activeSegments = useMemo(
     () =>
@@ -773,14 +811,11 @@ export function usePageOverlay({
 
   const stroke = gridStyleStroke(session.editorState.style);
 
-  const cursorClass =
-    session.tool === "create"
-      ? "page-overlay--create"
-      : pointerHit?.kind === "selection-handle"
-        ? "page-overlay--selection-handle"
-        : pointerHit?.kind === "header-handle"
-          ? "page-overlay--header-handle"
-          : "page-overlay--select";
+  const cursorClass = overlayCursorClass({
+    tool: session.tool,
+    pointerHit,
+    activeGesture,
+  });
 
   return {
     pageIndex: frame.pageIndex,

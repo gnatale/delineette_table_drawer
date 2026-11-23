@@ -15,6 +15,18 @@
   cursor: crosshair;
 }
 
+.page-overlay--col-resize {
+  cursor: col-resize;
+}
+
+.page-overlay--row-resize {
+  cursor: row-resize;
+}
+
+.page-overlay--cell-move {
+  cursor: move;
+}
+
 .page-overlay--selection-handle {
   cursor: nwse-resize;
 }

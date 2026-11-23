@@ -130,7 +130,7 @@ export function PageOverlay({
   );
 }
 
-const SELECTED_CELL_STROKE = "#0066cc";
+const SELECTED_CELL_STROKE = "var(--color-accent)";
 const SELECTED_CELL_STROKE_WIDTH = 2;
 
 function SegmentLine({

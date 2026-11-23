@@ -42,40 +42,41 @@
 }
 
 .page-overlay__rubber-band {
-  stroke: #0066cc;
+  stroke: var(--color-accent);
   stroke-width: 1px;
-  fill: rgb(0 102 204 / 12%);
+  stroke-dasharray: 5px 4px;
+  fill: var(--color-accent-wash);
 }
 
 .page-overlay__selection-bbox,
 .page-overlay__selection line {
-  stroke: #0066cc;
+  stroke: var(--color-accent);
   stroke-width: 1.5px;
   fill: none;
 }
 
 .page-overlay__selection-cell {
-  fill: rgb(0 102 204 / 12%);
+  fill: var(--color-accent-wash);
   stroke: none;
   pointer-events: none;
 }
 
 .page-overlay__selection-handle {
   fill: #fff;
-  stroke: #0066cc;
+  stroke: var(--color-accent);
   stroke-width: 1.5px;
   pointer-events: none;
 }
 
 .page-overlay__header-handle {
   fill: #fff;
-  stroke: #0066cc;
+  stroke: var(--color-accent);
   stroke-width: 1.5px;
   pointer-events: none;
 }
 
 .page-overlay__pointer-hit {
-  stroke: #0066cc;
+  stroke: var(--color-accent);
   stroke-width: 2px;
   pointer-events: none;
 }

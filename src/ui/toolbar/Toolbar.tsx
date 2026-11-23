@@ -152,6 +152,7 @@ export function Toolbar({
             <FileSpreadsheet aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
         </div>
+        <span className="toolbar-separator" aria-hidden="true" />
         <div className="toolbar-cluster">
           <div className="toolbar-group">
             <IconButton

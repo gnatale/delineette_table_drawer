@@ -116,6 +116,44 @@ describe("segmentIsOnSelectedRange", () => {
     );
     expect(chrome?.headerHandle?.y).toBe(10);
     expect(chrome?.headerHandle?.prefix).toBe(0);
+    expect(chrome?.headerBand).toBeNull();
+  });
+
+  it("sets headerBand to the full grid width and first row span by default", () => {
+    const rowBoundaries = [10, 50, 90];
+    const chrome = selectionChromeForPage(
+      [grid({ rowBoundaries })],
+      0,
+      rangeSelection,
+      8,
+    );
+    expect(chrome?.headerBand).toEqual({
+      xMin: 0,
+      yMin: 10,
+      xMax: 200,
+      yMax: 50,
+    });
+  });
+
+  it("extends headerBand through two header rows", () => {
+    const rowBoundaries = [10, 50, 90];
+    const chrome = selectionChromeForPage(
+      [
+        grid({
+          rowBoundaries,
+          rowCategories: [["header"], ["header"], ["data"]],
+        }),
+      ],
+      0,
+      rangeSelection,
+      8,
+    );
+    expect(chrome?.headerBand).toEqual({
+      xMin: 0,
+      yMin: 10,
+      xMax: 200,
+      yMax: 90,
+    });
   });
 
   it("does not highlight edges when selection is on another page", () => {

@@ -728,6 +728,19 @@ async function readHeaderHandle(page: Page, pageIndex = 0) {
   };
 }
 
+async function readHeaderBand(page: Page, pageIndex = 0) {
+  const overlay = pageOverlay(page, pageIndex);
+  const band = overlay.locator('[data-header-band="true"]');
+  if ((await band.count()) === 0) {
+    return null;
+  }
+  const x = Number(await band.getAttribute("x"));
+  const y = Number(await band.getAttribute("y"));
+  const width = Number(await band.getAttribute("width"));
+  const height = Number(await band.getAttribute("height"));
+  return { x, y, width, height, yMax: y + height };
+}
+
 test("header handle defaults to one header row and snaps on drag", async ({
   page,
 }) => {
@@ -737,6 +750,11 @@ test("header handle defaults to one header row and snaps on drag", async ({
   const initial = await readHeaderHandle(page, 0);
   expect(initial.prefix).toBe(1);
   expect(initial.boundaryY).toBeCloseTo(300, 0);
+
+  const initialBand = await readHeaderBand(page, 0);
+  expect(initialBand).not.toBeNull();
+  expect(initialBand!.y).toBeCloseTo(initial.gridTopY, 0);
+  expect(initialBand!.yMax).toBeCloseTo(initial.boundaryY, 0);
 
   await dragInViewSpace(
     page,
@@ -748,6 +766,11 @@ test("header handle defaults to one header row and snaps on drag", async ({
   expect(twoHeaders.prefix).toBe(2);
   expect(twoHeaders.boundaryY).toBeCloseTo(400, 0);
 
+  const twoRowBand = await readHeaderBand(page, 0);
+  expect(twoRowBand).not.toBeNull();
+  expect(twoRowBand!.y).toBeCloseTo(twoHeaders.gridTopY, 0);
+  expect(twoRowBand!.yMax).toBeCloseTo(twoHeaders.boundaryY, 0);
+
   await dragInViewSpace(
     page,
     0,
@@ -757,6 +780,7 @@ test("header handle defaults to one header row and snaps on drag", async ({
   const noHeader = await readHeaderHandle(page, 0);
   expect(noHeader.prefix).toBe(0);
   expect(noHeader.boundaryY).toBeCloseTo(200, 0);
+  expect(await readHeaderBand(page, 0)).toBeNull();
 });
 
 test("one header-handle drag is one undo step", async ({ page }) => {

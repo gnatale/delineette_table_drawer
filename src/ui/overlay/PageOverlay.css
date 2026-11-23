@@ -41,6 +41,12 @@
   fill: none;
 }
 
+.page-overlay__header-band {
+  fill: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  stroke: none;
+  pointer-events: none;
+}
+
 .page-overlay__rubber-band {
   stroke: var(--color-accent);
   stroke-width: 1px;

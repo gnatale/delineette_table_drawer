@@ -26,6 +26,20 @@ export function PageOverlay({
         preserveAspectRatio="none"
         {...pointerHandlers}
       >
+        {selectionChrome?.headerBand && (
+          <rect
+            className="page-overlay__header-band"
+            data-header-band="true"
+            x={selectionChrome.headerBand.xMin}
+            y={selectionChrome.headerBand.yMin}
+            width={
+              selectionChrome.headerBand.xMax - selectionChrome.headerBand.xMin
+            }
+            height={
+              selectionChrome.headerBand.yMax - selectionChrome.headerBand.yMin
+            }
+          />
+        )}
         {rubberBand && (
           <rect
             className="page-overlay__rubber-band"

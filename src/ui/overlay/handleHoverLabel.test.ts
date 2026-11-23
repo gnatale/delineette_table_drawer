@@ -24,6 +24,7 @@ const chrome: SelectionChrome = {
     thickness: 8,
     prefix: 1,
   },
+  headerBand: { xMin: 0, yMin: 0, xMax: 200, yMax: 40 },
 };
 
 const selectionHit: SelectHit = { kind: "selection-handle", gridId: "g1" };

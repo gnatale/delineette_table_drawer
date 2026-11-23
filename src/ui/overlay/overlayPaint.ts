@@ -69,6 +69,13 @@ export type SelectionChrome = {
     thickness: number;
     prefix: number;
   } | null;
+  /** Translucent fill over leading header rows; null when header prefix is empty. */
+  headerBand: {
+    xMin: number;
+    yMin: number;
+    xMax: number;
+    yMax: number;
+  } | null;
 };
 
 function segmentKey(gridId: string, ref: SegmentRef): string {
@@ -195,6 +202,15 @@ export function selectionChromeForPage(
           prefix,
         }
       : null;
+  const headerBand =
+    prefix > 0 && headerY !== undefined
+      ? {
+          xMin,
+          yMin,
+          xMax,
+          yMax: headerY,
+        }
+      : null;
 
   return {
     xMin,
@@ -206,6 +222,7 @@ export function selectionChromeForPage(
     columnTicks,
     rowTicks,
     headerHandle,
+    headerBand,
   };
 }
 

@@ -96,9 +96,7 @@ export function PageSidebar({
                   })
                 }
               >
-                <span className="page-sidebar__label">
-                  Page {pageIndex + 1}
-                </span>
+                <span className="page-sidebar__label">{pageIndex + 1}</span>
                 {offset !== 0 ? (
                   <span
                     className="page-sidebar__badge"

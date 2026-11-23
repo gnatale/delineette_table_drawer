@@ -1,12 +1,18 @@
 import { useCallback, useRef, useState } from "react";
 
-import { DEFAULT_GRID_STYLE, type RotatePagesAction } from "../core/index.ts";
+import {
+  DEFAULT_GRID_STYLE,
+  rotatePages,
+  type RotatePagesAction,
+} from "../core/index.ts";
 import { pageGeometryFromProxy } from "../pdf/pageGeometry.ts";
+import { AppBanner } from "./AppBanner.tsx";
 import {
   DocumentView,
   type DocumentViewHandle,
 } from "./document/DocumentView.tsx";
 import { usePdfPages } from "./document/usePdfPages.ts";
+import { rotationBannerMessage } from "./rotationBannerMessage.ts";
 import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
@@ -14,6 +20,8 @@ import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
 import { selectedPageIndices } from "./pageSelection/pageSelectionState.ts";
 import { usePageSelection } from "./pageSelection/usePageSelection.ts";
 import { PageSidebar } from "./sidebar/PageSidebar.tsx";
+import { useBanner } from "./useBanner.ts";
+import { useFilePickers } from "./useFilePickers.ts";
 import { useOpenedSession } from "./useOpenedSession.ts";
 import { usePdfExport } from "./usePdfExport.ts";
 import { useTableExport } from "./useTableExport.ts";
@@ -32,16 +40,31 @@ export default function App() {
   }, []);
 
   const {
+    message: bannerMessage,
+    dismiss: dismissBanner,
+    notifier,
+  } = useBanner();
+
+  const {
     status,
     errorMessage,
-    projectLoadError,
-    sessionWarnings,
     document,
     session,
     onOpenFile,
     onLoadProject,
     getSourceBytes,
-  } = useOpenedSession(onOpened);
+  } = useOpenedSession(onOpened, notifier);
+
+  const {
+    pdfInputRef,
+    projectInputRef,
+    onPickPdf,
+    onPickProject,
+    onPdfChange,
+    onProjectChange,
+  } = useFilePickers(onOpenFile, (file) => {
+    void onLoadProject(file);
+  });
 
   const pageCount = document?.numPages ?? 0;
   const pages = usePdfPages(document);
@@ -66,16 +89,19 @@ export default function App() {
     document,
     getSourceBytes,
     editorSession.editorState,
+    notifier,
   );
   const tableExport = useTableExport(
     document,
     editorSession.editorState,
     pageCount,
+    notifier,
   );
   const projectSave = useProjectSave(
     getSourceBytes,
     editorSession.editorState,
     documentOpen,
+    notifier,
   );
 
   useEditorUndoShortcut({
@@ -114,9 +140,15 @@ export default function App() {
           },
         ];
       });
+      const before = editorSession.editorState;
+      const after = rotatePages(before, inputs, action);
+      const notice = rotationBannerMessage(before, after);
       editorSession.onRotatePages(inputs, action);
+      if (notice) {
+        notifier.show(notice, "notice");
+      }
     },
-    [editorSession, pageSelection.selection, pages, pagesReady],
+    [editorSession, notifier, pageSelection.selection, pages, pagesReady],
   );
 
   const onSidebarPageClick = useCallback(
@@ -141,41 +173,25 @@ export default function App() {
 
   return (
     <div className="app">
-      {pdfExport.exportError ? (
-        <p className="app-export-error" role="alert">
-          {pdfExport.exportError}
-        </p>
-      ) : null}
-      {tableExport.exportError ? (
-        <p className="app-export-error" role="alert">
-          {tableExport.exportError}
-        </p>
-      ) : null}
-      {projectSave.saveError ? (
-        <p className="app-export-error" role="alert">
-          {projectSave.saveError}
-        </p>
-      ) : null}
-      {projectLoadError ? (
-        <p className="app-export-error" role="alert">
-          {projectLoadError}
-        </p>
-      ) : null}
-      {sessionWarnings.length > 0 ? (
-        <div className="app-session-warnings" role="status">
-          {sessionWarnings.map((message) => (
-            <p key={message} className="app-session-warning">
-              {message}
-            </p>
-          ))}
-        </div>
-      ) : null}
+      <input
+        ref={pdfInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="app-file-input"
+        onChange={onPdfChange}
+      />
+      <input
+        ref={projectInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        className="app-file-input"
+        aria-label="Project zip file"
+        onChange={onProjectChange}
+      />
       <Toolbar
         scale={scale}
-        onOpenFile={onOpenFile}
-        onLoadProject={(file) => {
-          void onLoadProject(file);
-        }}
+        onPickPdf={onPickPdf}
+        onPickProject={onPickProject}
         onSaveProject={() => {
           void projectSave.onSaveProject();
         }}
@@ -205,6 +221,7 @@ export default function App() {
         sidebarOpen={sidebarOpen}
         onSidebarOpenChange={setSidebarOpen}
       />
+      <AppBanner message={bannerMessage} onDismiss={dismissBanner} />
       <div className="app-main">
         {pagesReady && sidebarOpen ? (
           <PageSidebar
@@ -227,6 +244,8 @@ export default function App() {
           onScaleChange={setScale}
           status={status}
           errorMessage={errorMessage}
+          onPickPdf={onPickPdf}
+          onPickProject={onPickProject}
           editorSession={editorSession}
           textBoxCache={textBoxCache}
           onPageBackgroundSelect={onPageBackgroundSelect}

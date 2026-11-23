@@ -4,6 +4,8 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import { editorStateForPageCount } from "./editor/editorSessionState.ts";
 import type { OpenedSession } from "./openedSessionTypes.ts";
 import { viewSizesForDocument } from "./sessionViewSizes.ts";
+import { formatProjectWarnings } from "./bannerMessages.ts";
+import type { BannerNotifier } from "./useBanner.ts";
 import { LoadPdfError, loadDocument } from "../pdf/index.ts";
 import {
   ProjectFileError,
@@ -19,10 +21,9 @@ function newSessionId(): number {
   return nextSessionId++;
 }
 
-export function useOpenedSession(onOpened: () => void) {
+export function useOpenedSession(onOpened: () => void, banner: BannerNotifier) {
   const [status, setStatus] = useState<ViewerStatus>("empty");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [projectLoadError, setProjectLoadError] = useState<string | null>(null);
   const [session, setSession] = useState<OpenedSession | null>(null);
 
   const sourceBytesRef = useRef<Uint8Array | null>(null);
@@ -61,10 +62,13 @@ export function useOpenedSession(onOpened: () => void) {
         editorState,
         warnings,
       });
+      if (warnings.length > 0) {
+        banner.show(formatProjectWarnings(warnings), "warning");
+      }
       onOpened();
       setStatus("ready");
     },
-    [destroyDocument, onOpened],
+    [banner, destroyDocument, onOpened],
   );
 
   const onOpenFile = useCallback(
@@ -74,7 +78,6 @@ export function useOpenedSession(onOpened: () => void) {
 
       setStatus("loading");
       setErrorMessage(null);
-      setProjectLoadError(null);
       destroyDocument();
       setSession(null);
 
@@ -124,14 +127,12 @@ export function useOpenedSession(onOpened: () => void) {
       const generation = loadGenerationRef.current + 1;
       loadGenerationRef.current = generation;
 
-      setProjectLoadError(null);
-
       let zipBytes: Uint8Array;
       try {
         const bytes = await file.arrayBuffer();
         zipBytes = new Uint8Array(bytes).slice();
       } catch {
-        setProjectLoadError("Could not read this file.");
+        banner.show("Could not read this file.", "error");
         return;
       }
 
@@ -150,9 +151,9 @@ export function useOpenedSession(onOpened: () => void) {
           return;
         }
         if (error instanceof ProjectFileError) {
-          setProjectLoadError(error.message);
+          banner.show(error.message, "error");
         } else {
-          setProjectLoadError("Could not load this project.");
+          banner.show("Could not load this project.", "error");
         }
         return;
       }
@@ -188,16 +189,16 @@ export function useOpenedSession(onOpened: () => void) {
           return;
         }
         if (error instanceof LoadPdfError) {
-          setProjectLoadError(error.message);
+          banner.show(error.message, "error");
         } else {
-          setProjectLoadError("Could not open the PDF in this project.");
+          banner.show("Could not open the PDF in this project.", "error");
         }
         if (!hadOpenDocument) {
           setStatus("empty");
         }
       }
     },
-    [installSession],
+    [banner, installSession],
   );
 
   const getSourceBytes = useCallback((): Uint8Array | null => {
@@ -205,13 +206,10 @@ export function useOpenedSession(onOpened: () => void) {
   }, []);
 
   const document = session?.document ?? null;
-  const sessionWarnings = session?.warnings ?? [];
 
   return {
     status,
     errorMessage,
-    projectLoadError,
-    sessionWarnings,
     document,
     session,
     onOpenFile,

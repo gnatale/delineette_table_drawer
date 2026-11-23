@@ -22,6 +22,7 @@ import { usePageStackWindow } from "./usePageStackWindow.ts";
 import type { QuarterTurn } from "../../pdf/rotation.ts";
 import { GridPanel } from "../overlay/GridPanel.tsx";
 import type { GridPanelOffset } from "../overlay/gridPanelPosition.ts";
+import { DocumentEmptyCard } from "./DocumentEmptyCard.tsx";
 import "./DocumentView.css";
 
 export type DocumentViewHandle = {
@@ -46,6 +47,8 @@ type DocumentViewProps = {
   onPageBackgroundSelect?: (pageIndex: number) => void;
   /** Fired when scroll or layout changes which page is nearest the viewport top. */
   onNearestPageIndexChange?: (pageIndex: number) => void;
+  onPickPdf: () => void;
+  onPickProject: () => void;
   ref?: React.Ref<DocumentViewHandle>;
 };
 
@@ -60,6 +63,8 @@ export function DocumentView({
   textBoxCache,
   onPageBackgroundSelect,
   onNearestPageIndexChange,
+  onPickPdf,
+  onPickProject,
   ref,
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -168,10 +173,9 @@ export function DocumentView({
     [fitWidth, prepareCenter, preparePoint, scrollToPage],
   );
 
-  const showEmpty = status === "empty";
-  const showLoading = status === "loading";
-  const showError = status === "error" && errorMessage;
   const showPages = status === "ready" && document && pages.length > 0;
+  const showEmptyCard =
+    status === "empty" || status === "loading" || status === "error";
 
   const mountedPages = useMemo(() => {
     if (!showPages || visible.endIndex < visible.startIndex) {
@@ -219,19 +223,14 @@ export function DocumentView({
       onPointerUp={pan.endPan}
       onPointerCancel={pan.endPan}
     >
-      {showEmpty && (
-        <p className="document-message document-message--empty">
-          Open a PDF to get started.
-        </p>
-      )}
-      {showLoading && (
-        <p className="document-message document-message--loading">Loading…</p>
-      )}
-      {showError && (
-        <p className="document-message document-message--error" role="alert">
-          {errorMessage}
-        </p>
-      )}
+      {showEmptyCard ? (
+        <DocumentEmptyCard
+          status={status}
+          errorMessage={errorMessage}
+          onPickPdf={onPickPdf}
+          onPickProject={onPickProject}
+        />
+      ) : null}
       {showPages && (
         <div
           ref={pageStackRef}

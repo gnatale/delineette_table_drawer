@@ -1,0 +1,107 @@
+.document-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: min(100%, 480px);
+  padding: 40px 24px;
+  box-sizing: border-box;
+}
+
+.document-empty__card {
+  width: min(100%, 30rem);
+  padding: 40px 44px 36px;
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius-control) + 4px);
+  box-shadow: var(--shadow-elevated);
+}
+
+.document-empty__header {
+  margin: 0;
+}
+
+.document-empty__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.document-empty__tagline {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.document-empty__separator {
+  height: 1px;
+  margin: 28px 0 32px;
+  background: var(--color-border);
+}
+
+.document-empty__status {
+  margin: -16px 0 20px;
+  color: var(--color-text-muted);
+}
+
+.document-empty__error {
+  margin: -16px 0 20px;
+  font-size: 0.875rem;
+  color: var(--color-danger);
+}
+
+.document-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.document-empty__button {
+  min-height: var(--control-size);
+  min-width: 8.5rem;
+  padding: 0 20px;
+  font: inherit;
+  font-size: 0.9375rem;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.document-empty__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.document-empty__button--primary {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+}
+
+.document-empty__button--primary:not(:disabled):hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.document-empty__button--secondary {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.document-empty__button--secondary:not(:disabled):hover {
+  background: var(--color-control-hover);
+}
+
+.document-empty__footnote {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}

@@ -31,8 +31,8 @@ function parseWidth(value: string, fallback: number): number {
 
 type ToolbarProps = {
   scale: number;
-  onOpenFile: (file: File) => void;
-  onLoadProject: (file: File) => void;
+  onPickPdf: () => void;
+  onPickProject: () => void;
   onSaveProject: () => void;
   isSavingProject: boolean;
   onExportPdf: () => void;
@@ -59,8 +59,8 @@ type ToolbarProps = {
 
 export function Toolbar({
   scale,
-  onOpenFile,
-  onLoadProject,
+  onPickPdf,
+  onPickProject,
   onSaveProject,
   isSavingProject,
   onExportPdf,
@@ -84,33 +84,6 @@ export function Toolbar({
   onInitialRowsChange,
   onInitialColumnsChange,
 }: ToolbarProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const projectInputRef = useRef<HTMLInputElement>(null);
-
-  const onPickFile = () => {
-    fileInputRef.current?.click();
-  };
-
-  const onPickProject = () => {
-    projectInputRef.current?.click();
-  };
-
-  const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) {
-      onOpenFile(file);
-    }
-  };
-
-  const onProjectFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) {
-      onLoadProject(file);
-    }
-  };
-
   const editorDisabled = !documentOpen;
   const optionsToggleRef = useRef<HTMLButtonElement>(null);
   const optionsPanelRef = useRef<HTMLDivElement>(null);
@@ -141,7 +114,7 @@ export function Toolbar({
           <IconButton
             aria-label="Open PDF"
             title="Open PDF"
-            onClick={onPickFile}
+            onClick={onPickPdf}
           >
             <FolderOpen aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
@@ -178,21 +151,6 @@ export function Toolbar({
             <FileSpreadsheet aria-hidden size={TOOLBAR_ICON_SIZE} />
           </IconButton>
         </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf,.pdf"
-          className="toolbar-file-input"
-          onChange={onFileChange}
-        />
-        <input
-          ref={projectInputRef}
-          type="file"
-          accept=".zip,application/zip"
-          className="toolbar-file-input"
-          aria-label="Project zip file"
-          onChange={onProjectFileChange}
-        />
         <span className="toolbar-separator" aria-hidden="true" />
         <div className="toolbar-group">
           <IconButton

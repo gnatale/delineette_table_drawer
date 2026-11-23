@@ -28,7 +28,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows empty state before a PDF is open", async ({ page }) => {
-  await expect(page.getByText("Open a PDF to get started.")).toBeVisible();
+  await expect(
+    page
+      .locator(".document-empty")
+      .getByRole("button", { name: "Open PDF", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Your files stay in this browser."),
+  ).toBeVisible();
   await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
 

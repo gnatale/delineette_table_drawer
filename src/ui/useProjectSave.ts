@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { EditorState } from "../core/index.ts";
 import { buildProjectZip, ProjectFileError } from "../project/index.ts";
+import type { BannerNotifier } from "./useBanner.ts";
 
 function downloadBytes(
   bytes: Uint8Array,
@@ -25,8 +26,8 @@ export function useProjectSave(
   getSourceBytes: () => Uint8Array | null,
   editorState: EditorState,
   documentOpen: boolean,
+  banner: BannerNotifier,
 ) {
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const onSaveProject = useCallback(async () => {
@@ -35,25 +36,25 @@ export function useProjectSave(
     }
     const sourcePdfBytes = getSourceBytes();
     if (!sourcePdfBytes) {
-      setSaveError("No PDF is loaded.");
+      banner.show("No PDF is loaded.", "error");
       return;
     }
 
-    setSaveError(null);
+    banner.clear();
     setIsSaving(true);
     try {
       const zipBytes = await buildProjectZip(sourcePdfBytes, editorState);
       downloadBytes(zipBytes, "project.zip", "application/zip");
     } catch (error: unknown) {
       if (error instanceof ProjectFileError) {
-        setSaveError(error.message);
+        banner.show(error.message, "error");
       } else {
-        setSaveError("Could not save this project.");
+        banner.show("Could not save this project.", "error");
       }
     } finally {
       setIsSaving(false);
     }
-  }, [documentOpen, editorState, getSourceBytes]);
+  }, [banner, documentOpen, editorState, getSourceBytes]);
 
-  return { onSaveProject, saveError, isSaving };
+  return { onSaveProject, isSaving };
 }

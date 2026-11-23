@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import type { EditorState } from "../core/index.ts";
+import type { BannerNotifier } from "./useBanner.ts";
 import {
   exportAnnotatedPdf,
   ExportPdfError,
@@ -42,8 +43,8 @@ export function usePdfExport(
   document: PDFDocumentProxy | null,
   getSourceBytes: () => Uint8Array | null,
   editorState: EditorState,
+  banner: BannerNotifier,
 ) {
-  const [exportError, setExportError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
 
   const onExportPdf = useCallback(async () => {
@@ -52,11 +53,11 @@ export function usePdfExport(
     }
     const sourcePdfBytes = getSourceBytes();
     if (!sourcePdfBytes) {
-      setExportError("No PDF is loaded.");
+      banner.show("No PDF is loaded.", "error");
       return;
     }
 
-    setExportError(null);
+    banner.clear();
     setIsExporting(true);
     try {
       const pages = await pageGeometriesFromDocument(document);
@@ -70,18 +71,17 @@ export function usePdfExport(
       downloadPdfBytes(bytes, "annotated.pdf");
     } catch (error: unknown) {
       if (error instanceof ExportPdfError) {
-        setExportError(error.message);
+        banner.show(error.message, "error");
       } else {
-        setExportError("Could not export this PDF.");
+        banner.show("Could not export this PDF.", "error");
       }
     } finally {
       setIsExporting(false);
     }
-  }, [document, editorState, getSourceBytes]);
+  }, [banner, document, editorState, getSourceBytes]);
 
   return {
     onExportPdf,
-    exportError,
     isExporting,
   };
 }

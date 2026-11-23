@@ -47,9 +47,9 @@ test("shows floating grid panel with tools after open; cell actions after grid s
   await expect(pageOverlay(page, 0)).toBeVisible();
   const panel = page.locator("[data-grid-panel]");
   await expect(panel).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Create grid" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Create" })).toBeVisible();
   await expect(
-    panel.getByRole("button", { name: "Merge cells", exact: true }),
+    panel.getByRole("button", { name: "Merge selected cells", exact: true }),
   ).toHaveCount(0);
 
   await armCreateGridTool(page, {
@@ -61,7 +61,7 @@ test("shows floating grid panel with tools after open; cell actions after grid s
   await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 120, y: 160 });
   await expect(
-    panel.getByRole("button", { name: "Merge cells", exact: true }),
+    panel.getByRole("button", { name: "Merge selected cells", exact: true }),
   ).toBeVisible();
 });
 
@@ -276,18 +276,20 @@ test("split column and remove column change vertical line count; remove row disa
   await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 150, y: 240 });
 
-  await expect(page.getByRole("button", { name: "Remove row" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Delete selected row" }),
+  ).toBeDisabled();
 
   const overlay = pageOverlay(page, 0);
   const verticalBefore = verticalLineXs(await readSegmentLines(overlay)).length;
 
-  await page.getByRole("button", { name: "Split column" }).click();
+  await page.getByRole("button", { name: "Split selected columns" }).click();
   const verticalAfterSplit = verticalLineXs(
     await readSegmentLines(overlay),
   ).length;
   expect(verticalAfterSplit).toBe(verticalBefore + 1);
 
-  await page.getByRole("button", { name: "Remove column" }).click();
+  await page.getByRole("button", { name: "Delete selected column" }).click();
   const verticalAfterRemove = verticalLineXs(
     await readSegmentLines(overlay),
   ).length;
@@ -312,7 +314,9 @@ test("merge cells removes the interior line and unmerge restores it", async ({
   const overlay = pageOverlay(page, 0);
   const beforeMerge = activeSegmentCount(await readSegmentLines(overlay));
 
-  await page.getByRole("button", { name: "Merge cells", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Merge selected cells", exact: true })
+    .click();
   await expect
     .poll(async () => activeSegmentCount(await readSegmentLines(overlay)))
     .toBe(beforeMerge - 1);
@@ -335,7 +339,7 @@ test("merge cells removes the interior line and unmerge restores it", async ({
   expect(selectionWidth).toBeGreaterThan(90);
 
   await page
-    .getByRole("button", { name: "Unmerge cells", exact: true })
+    .getByRole("button", { name: "Unmerge selected cells", exact: true })
     .click();
   await expect
     .poll(async () => activeSegmentCount(await readSegmentLines(overlay)))
@@ -356,12 +360,14 @@ test("merge cells stays disabled when merging would break the rectangle rule", a
   await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 150, y: 250 });
   await dragInViewSpace(page, 0, { x: 198, y: 298 }, { x: 250, y: 250 });
-  await page.getByRole("button", { name: "Merge cells", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Merge selected cells", exact: true })
+    .click();
 
   await clickInViewSpace(page, 0, { x: 250, y: 250 });
   await dragInViewSpace(page, 0, { x: 298, y: 348 }, { x: 250, y: 350 });
   await expect(
-    page.getByRole("button", { name: "Merge cells", exact: true }),
+    page.getByRole("button", { name: "Merge selected cells", exact: true }),
   ).toBeDisabled();
 });
 
@@ -464,7 +470,7 @@ test("delete grid then Undo restores segments", async ({ page }) => {
   const before = await readSegmentLines(pageOverlay(page, 0));
   expect(activeSegmentCount(before)).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "Delete grid" }).click();
+  await page.getByRole("button", { name: "Delete selected grid" }).click();
   await expect
     .poll(async () =>
       activeSegmentCount(await readSegmentLines(pageOverlay(page, 0))),

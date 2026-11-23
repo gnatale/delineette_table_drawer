@@ -2,12 +2,13 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: min(320px, calc(100vw - 24px));
+  width: max-content;
+  max-width: calc(100vw - 24px);
   padding: 4px 6px 6px;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-elevated);
   line-height: normal;
 }
 
@@ -20,8 +21,8 @@
   padding: 2px 0;
   border: none;
   border-radius: 2px;
-  background: #ebebeb;
-  color: #555;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
   cursor: grab;
 }
 
@@ -31,8 +32,14 @@
 
 .grid-panel-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+  align-items: stretch;
+}
+
+/* Participate in the parent grid so Select, Create, and Apply share one row. */
+.grid-panel-tools__modes {
+  display: contents;
 }
 
 .grid-panel-tool {
@@ -40,56 +47,47 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 4px 6px;
-  border: 1px solid #aaa;
-  border-radius: 3px;
-  background: #f5f5f5;
-  cursor: pointer;
-}
-
-.grid-panel-tool:hover {
-  background: #ebebeb;
-}
-
-.grid-panel-tool--active {
-  background: #e0e8f0;
-  border-color: #6a8ab0;
-}
-
-.grid-panel-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-
-.grid-panel-button {
-  font: inherit;
-  font-size: 0.8rem;
-  padding: 4px 6px;
-  border: 1px solid #aaa;
-  border-radius: 3px;
-  background: #f5f5f5;
-  cursor: pointer;
   width: 100%;
-  text-align: center;
+  min-height: var(--control-size);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  cursor: pointer;
 }
 
-.grid-panel-button:hover:not(:disabled) {
-  background: #ebebeb;
+.grid-panel-tool svg {
+  flex-shrink: 0;
 }
 
-.grid-panel-button:disabled {
+.grid-panel-tool:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.grid-panel-button--danger {
-  display: inline-flex;
+.grid-panel-tool:hover {
+  background: var(--color-control-hover);
+}
+
+.grid-panel-tool--active {
+  background: var(--color-accent-muted);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.grid-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  color: #8b0000;
-  border-color: #c08080;
+  gap: 2px;
+}
+
+.grid-panel-actions__separator {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--color-border);
 }

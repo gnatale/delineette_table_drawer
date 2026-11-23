@@ -1,4 +1,16 @@
-import { GripVertical, MousePointer2, Table2, Trash2 } from "lucide-react";
+import {
+  FoldHorizontal,
+  FoldVertical,
+  GripVertical,
+  MousePointer2,
+  SquareSplitHorizontal,
+  SquareSplitVertical,
+  Table2,
+  TableCellsMerge,
+  TableCellsSplit,
+  Trash2,
+  WandSparkles,
+} from "lucide-react";
 import type { RefObject } from "react";
 
 import {
@@ -11,11 +23,23 @@ import type {
   EditorTool,
   GridSelection,
 } from "../editor/editorSessionTypes.ts";
+import { IconButton } from "../shared/IconButton.tsx";
 import type { GridPanelOffset } from "./gridPanelPosition.ts";
 import { useGridPanelPosition } from "./useGridPanelPosition.ts";
 import "./GridPanel.css";
 
-const GRID_PANEL_ICON_SIZE = 14;
+const GRID_PANEL_ICON_SIZE = 16;
+
+const GRID_PANEL_ACTION_LABELS = {
+  mergeCells: "Merge selected cells",
+  unmergeCells: "Unmerge selected cells",
+  splitRow: "Split selected row",
+  splitColumn: "Split selected columns",
+  deleteRow: "Delete selected row",
+  deleteColumn: "Delete selected column",
+  applySimilarTables: "Apply grid to similar tables",
+  deleteGrid: "Delete selected grid",
+} as const;
 
 const GRID_TOOLS: {
   mode: EditorTool;
@@ -31,7 +55,7 @@ const GRID_TOOLS: {
   },
   {
     mode: "create",
-    label: "Create grid",
+    label: "Create",
     title: "Drag a table bounding box to create a grid",
     icon: Table2,
   },
@@ -84,7 +108,10 @@ export function GridPanel({
   onApplySimilarTables,
   applyingSimilarTables,
 }: GridPanelProps) {
-  const showActions = tool === "select" && grid != null && selection != null;
+  const showActions =
+    tool === "create" ||
+    (tool === "select" && grid != null && selection != null);
+  const actionsLocked = tool === "create";
 
   const rowCount = grid ? grid.rowBoundaries.length - 1 : 0;
   const columnCount = grid ? grid.colBoundaries.length - 1 : 0;
@@ -136,112 +163,120 @@ export function GridPanel({
       >
         <GripVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
       </button>
-      <div
-        className="grid-panel-tools"
-        role="radiogroup"
-        aria-label="Editing tool"
-      >
-        {GRID_TOOLS.map(({ mode, label, title, icon: ToolIcon }) => (
-          <button
-            key={mode}
-            type="button"
-            role="radio"
-            aria-checked={tool === mode}
-            title={title}
-            className={`grid-panel-tool${tool === mode ? " grid-panel-tool--active" : ""}`}
-            onClick={() => onToolChange(mode)}
-            data-tool={mode}
-          >
-            <ToolIcon aria-hidden size={GRID_PANEL_ICON_SIZE} />
-            {label}
-          </button>
-        ))}
+      <div className="grid-panel-tools">
+        <div
+          className="grid-panel-tools__modes"
+          role="radiogroup"
+          aria-label="Editing tool"
+        >
+          {GRID_TOOLS.map(({ mode, label, title, icon: ToolIcon }) => (
+            <button
+              key={mode}
+              type="button"
+              role="radio"
+              aria-checked={tool === mode}
+              title={title}
+              className={`grid-panel-tool${tool === mode ? " grid-panel-tool--active" : ""}`}
+              onClick={() => onToolChange(mode)}
+              data-tool={mode}
+            >
+              <ToolIcon aria-hidden size={GRID_PANEL_ICON_SIZE} />
+              {label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="grid-panel-tool"
+          aria-label={GRID_PANEL_ACTION_LABELS.applySimilarTables}
+          title={GRID_PANEL_ACTION_LABELS.applySimilarTables}
+          disabled={actionsLocked || grid == null || applyingSimilarTables}
+          data-panel-action="apply-similar-tables"
+          onClick={() => {
+            void onApplySimilarTables();
+          }}
+        >
+          <WandSparkles aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          Apply
+        </button>
       </div>
-      {showActions && grid && selection && range ? (
+      {showActions ? (
         <div className="grid-panel-actions">
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Remove the lines inside the selection to form one cell. Unavailable when that would not be a rectangle."
-            disabled={!canMergeCells(grid, range)}
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.mergeCells}
+            title={GRID_PANEL_ACTION_LABELS.mergeCells}
+            disabled={
+              actionsLocked ||
+              grid == null ||
+              range == null ||
+              !canMergeCells(grid, range)
+            }
             data-panel-action="merge-cells"
             onClick={onMergeCells}
           >
-            Merge cells
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Restore the lines inside this merged cell"
-            disabled={!canUnmergeCells(grid, range)}
+            <TableCellsMerge aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.unmergeCells}
+            title={GRID_PANEL_ACTION_LABELS.unmergeCells}
+            disabled={
+              actionsLocked ||
+              grid == null ||
+              range == null ||
+              !canUnmergeCells(grid, range)
+            }
             data-panel-action="unmerge-cells"
             onClick={onUnmergeCells}
           >
-            Unmerge cells
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Split the selected row at its midpoint"
-            disabled={!canSplitRow}
+            <TableCellsSplit aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.splitRow}
+            title={GRID_PANEL_ACTION_LABELS.splitRow}
+            disabled={actionsLocked || !canSplitRow}
             data-panel-action="split-row"
             onClick={onSplitRow}
           >
-            Split row
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Split the selected column at its midpoint"
-            disabled={!canSplitColumn}
+            <SquareSplitVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.splitColumn}
+            title={GRID_PANEL_ACTION_LABELS.splitColumn}
+            disabled={actionsLocked || !canSplitColumn}
             data-panel-action="split-column"
             onClick={onSplitColumn}
           >
-            Split column
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Delete the selected row across the grid"
-            disabled={!canRemoveRow}
+            <SquareSplitHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.deleteRow}
+            title={GRID_PANEL_ACTION_LABELS.deleteRow}
+            disabled={actionsLocked || !canRemoveRow}
             data-panel-action="remove-row"
             onClick={onRemoveRow}
           >
-            Remove row
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Delete the selected column across the grid"
-            disabled={!canRemoveColumn}
+            <FoldVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <IconButton
+            aria-label={GRID_PANEL_ACTION_LABELS.deleteColumn}
+            title={GRID_PANEL_ACTION_LABELS.deleteColumn}
+            disabled={actionsLocked || !canRemoveColumn}
             data-panel-action="remove-column"
             onClick={onRemoveColumn}
           >
-            Remove column
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button"
-            title="Search other pages with the same width and add matching table grids"
-            disabled={applyingSimilarTables}
-            data-panel-action="apply-similar-tables"
-            onClick={() => {
-              void onApplySimilarTables();
-            }}
-          >
-            Apply grid to similar tables
-          </button>
-          <button
-            type="button"
-            className="grid-panel-button grid-panel-button--danger"
-            aria-label="Delete grid"
-            title="Delete grid"
+            <FoldHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
+          </IconButton>
+          <span className="grid-panel-actions__separator" aria-hidden="true" />
+          <IconButton
+            variant="danger"
+            aria-label={GRID_PANEL_ACTION_LABELS.deleteGrid}
+            title={GRID_PANEL_ACTION_LABELS.deleteGrid}
+            disabled={actionsLocked}
             data-panel-action="delete-grid"
             onClick={onDeleteGrid}
           >
             <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
-            Delete
-          </button>
+          </IconButton>
         </div>
       ) : null}
     </div>

@@ -22,7 +22,7 @@ export async function armCreateGridTool(
     columns?: string;
   } = {},
 ): Promise<void> {
-  await page.getByRole("radio", { name: "Create grid" }).click();
+  await page.getByRole("radio", { name: "Create" }).click();
   const needsOptionsPanel =
     options.suggestFromText !== undefined ||
     options.rows !== undefined ||

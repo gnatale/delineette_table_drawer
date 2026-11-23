@@ -5,16 +5,11 @@ export type GridPanelOffset = { x: number; y: number };
 export type GridPanelSize = { width: number; height: number };
 export type ScrollportBounds = { width: number; height: number };
 
-/** Top-right inset inside the scrollport, before the panel is measured. */
+/** Top-left inset inside the scrollport, before the user drags the panel. */
 export function defaultGridPanelOffset(
-  scrollport: ScrollportBounds,
-  panel: GridPanelSize,
   inset = GRID_PANEL_INSET_PX,
 ): GridPanelOffset {
-  return {
-    x: Math.max(inset, scrollport.width - panel.width - inset),
-    y: inset,
-  };
+  return { x: inset, y: inset };
 }
 
 /** Keeps the panel inside the scrollport; pins to the inset when the panel is larger. */

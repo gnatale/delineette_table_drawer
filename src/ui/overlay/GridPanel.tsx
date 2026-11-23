@@ -48,16 +48,16 @@ const GRID_TOOLS: {
   icon: typeof MousePointer2;
 }[] = [
   {
-    mode: "select",
-    label: "Select",
-    title: "Select, move and resize grids",
-    icon: MousePointer2,
-  },
-  {
     mode: "create",
     label: "Create",
     title: "Drag a table bounding box to create a grid",
     icon: Table2,
+  },
+  {
+    mode: "select",
+    label: "Select",
+    title: "Select, move and resize grids",
+    icon: MousePointer2,
   },
 ];
 
@@ -108,10 +108,7 @@ export function GridPanel({
   onApplySimilarTables,
   applyingSimilarTables,
 }: GridPanelProps) {
-  const showActions =
-    tool === "create" ||
-    (tool === "select" && grid != null && selection != null);
-  const actionsLocked = tool === "create";
+  const gridActionsDisabled = tool === "create" || grid == null;
 
   const rowCount = grid ? grid.rowBoundaries.length - 1 : 0;
   const columnCount = grid ? grid.colBoundaries.length - 1 : 0;
@@ -122,6 +119,9 @@ export function GridPanel({
     selection != null && selection.columnStart === selection.columnEnd;
   const canRemoveRow = canSplitRow && rowCount >= 2;
   const canRemoveColumn = canSplitColumn && columnCount >= 2;
+  const canMerge = grid != null && range != null && canMergeCells(grid, range);
+  const canUnmerge =
+    grid != null && range != null && canUnmergeCells(grid, range);
 
   const {
     panelRef,
@@ -134,7 +134,7 @@ export function GridPanel({
     scrollRef,
     userOffset,
     onUserOffset,
-    measureKey: `${tool}:${grid?.id ?? "none"}:${showActions ? "actions" : "tools"}`,
+    measureKey: `${tool}:${grid?.id ?? "none"}`,
   });
 
   return (
@@ -190,7 +190,7 @@ export function GridPanel({
           className="grid-panel-tool"
           aria-label={GRID_PANEL_ACTION_LABELS.applySimilarTables}
           title={GRID_PANEL_ACTION_LABELS.applySimilarTables}
-          disabled={actionsLocked || grid == null || applyingSimilarTables}
+          disabled={gridActionsDisabled || applyingSimilarTables}
           data-panel-action="apply-similar-tables"
           onClick={() => {
             void onApplySimilarTables();
@@ -200,85 +200,73 @@ export function GridPanel({
           Apply
         </button>
       </div>
-      {showActions ? (
-        <div className="grid-panel-actions">
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.mergeCells}
-            title={GRID_PANEL_ACTION_LABELS.mergeCells}
-            disabled={
-              actionsLocked ||
-              grid == null ||
-              range == null ||
-              !canMergeCells(grid, range)
-            }
-            data-panel-action="merge-cells"
-            onClick={onMergeCells}
-          >
-            <TableCellsMerge aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.unmergeCells}
-            title={GRID_PANEL_ACTION_LABELS.unmergeCells}
-            disabled={
-              actionsLocked ||
-              grid == null ||
-              range == null ||
-              !canUnmergeCells(grid, range)
-            }
-            data-panel-action="unmerge-cells"
-            onClick={onUnmergeCells}
-          >
-            <TableCellsSplit aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.splitRow}
-            title={GRID_PANEL_ACTION_LABELS.splitRow}
-            disabled={actionsLocked || !canSplitRow}
-            data-panel-action="split-row"
-            onClick={onSplitRow}
-          >
-            <SquareSplitVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.splitColumn}
-            title={GRID_PANEL_ACTION_LABELS.splitColumn}
-            disabled={actionsLocked || !canSplitColumn}
-            data-panel-action="split-column"
-            onClick={onSplitColumn}
-          >
-            <SquareSplitHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.deleteRow}
-            title={GRID_PANEL_ACTION_LABELS.deleteRow}
-            disabled={actionsLocked || !canRemoveRow}
-            data-panel-action="remove-row"
-            onClick={onRemoveRow}
-          >
-            <FoldVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <IconButton
-            aria-label={GRID_PANEL_ACTION_LABELS.deleteColumn}
-            title={GRID_PANEL_ACTION_LABELS.deleteColumn}
-            disabled={actionsLocked || !canRemoveColumn}
-            data-panel-action="remove-column"
-            onClick={onRemoveColumn}
-          >
-            <FoldHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-          <span className="grid-panel-actions__separator" aria-hidden="true" />
-          <IconButton
-            variant="danger"
-            aria-label={GRID_PANEL_ACTION_LABELS.deleteGrid}
-            title={GRID_PANEL_ACTION_LABELS.deleteGrid}
-            disabled={actionsLocked}
-            data-panel-action="delete-grid"
-            onClick={onDeleteGrid}
-          >
-            <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
-          </IconButton>
-        </div>
-      ) : null}
+      <div className="grid-panel-actions">
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.mergeCells}
+          title={GRID_PANEL_ACTION_LABELS.mergeCells}
+          disabled={gridActionsDisabled || !canMerge}
+          data-panel-action="merge-cells"
+          onClick={onMergeCells}
+        >
+          <TableCellsMerge aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.unmergeCells}
+          title={GRID_PANEL_ACTION_LABELS.unmergeCells}
+          disabled={gridActionsDisabled || !canUnmerge}
+          data-panel-action="unmerge-cells"
+          onClick={onUnmergeCells}
+        >
+          <TableCellsSplit aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.splitRow}
+          title={GRID_PANEL_ACTION_LABELS.splitRow}
+          disabled={gridActionsDisabled || !canSplitRow}
+          data-panel-action="split-row"
+          onClick={onSplitRow}
+        >
+          <SquareSplitVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.splitColumn}
+          title={GRID_PANEL_ACTION_LABELS.splitColumn}
+          disabled={gridActionsDisabled || !canSplitColumn}
+          data-panel-action="split-column"
+          onClick={onSplitColumn}
+        >
+          <SquareSplitHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.deleteRow}
+          title={GRID_PANEL_ACTION_LABELS.deleteRow}
+          disabled={gridActionsDisabled || !canRemoveRow}
+          data-panel-action="remove-row"
+          onClick={onRemoveRow}
+        >
+          <FoldVertical aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <IconButton
+          aria-label={GRID_PANEL_ACTION_LABELS.deleteColumn}
+          title={GRID_PANEL_ACTION_LABELS.deleteColumn}
+          disabled={gridActionsDisabled || !canRemoveColumn}
+          data-panel-action="remove-column"
+          onClick={onRemoveColumn}
+        >
+          <FoldHorizontal aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+        <span className="grid-panel-actions__separator" aria-hidden="true" />
+        <IconButton
+          variant="danger"
+          aria-label={GRID_PANEL_ACTION_LABELS.deleteGrid}
+          title={GRID_PANEL_ACTION_LABELS.deleteGrid}
+          disabled={gridActionsDisabled}
+          data-panel-action="delete-grid"
+          onClick={onDeleteGrid}
+        >
+          <Trash2 aria-hidden size={GRID_PANEL_ICON_SIZE} />
+        </IconButton>
+      </div>
     </div>
   );
 }

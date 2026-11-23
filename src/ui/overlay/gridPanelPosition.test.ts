@@ -12,16 +12,8 @@ const scrollport = { width: 600, height: 400 };
 const panel = { width: 200, height: 120 };
 
 describe("defaultGridPanelOffset", () => {
-  it("places the panel at the top-right inset", () => {
-    expect(defaultGridPanelOffset(scrollport, panel)).toEqual({
-      x: 600 - 200 - GRID_PANEL_INSET_PX,
-      y: GRID_PANEL_INSET_PX,
-    });
-  });
-
-  it("pins to the left inset when the panel is wider than the scrollport", () => {
-    const wide = { width: 700, height: 80 };
-    expect(defaultGridPanelOffset(scrollport, wide)).toEqual({
+  it("places the panel at the top-left inset", () => {
+    expect(defaultGridPanelOffset()).toEqual({
       x: GRID_PANEL_INSET_PX,
       y: GRID_PANEL_INSET_PX,
     });

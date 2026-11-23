@@ -37,7 +37,7 @@
   align-items: stretch;
 }
 
-/* Participate in the parent grid so Select, Create, and Apply share one row. */
+/* Participate in the parent grid so Create, Select, and Apply share one row. */
 .grid-panel-tools__modes {
   display: contents;
 }

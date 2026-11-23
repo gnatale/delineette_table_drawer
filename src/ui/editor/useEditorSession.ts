@@ -74,7 +74,7 @@ export function useEditorSession(
   );
   const gestureBaselineRef = useRef<EditorState | null>(null);
   const outerSuggestGenerationRef = useRef(0);
-  const [tool, setTool] = useState<EditorTool>("select");
+  const [tool, setTool] = useState<EditorTool>("create");
   const [suggestFromText, setSuggestFromText] = useState(true);
   const [initialRows, setInitialRows] = useState(DEFAULT_INITIAL_ROWS);
   const [initialColumns, setInitialColumns] = useState(DEFAULT_INITIAL_COLUMNS);

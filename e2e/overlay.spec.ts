@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { MIN_BOUNDARY_GAP_PT } from "../src/core/types.ts";
+import { GRID_PANEL_INSET_PX } from "../src/ui/overlay/gridPanelPosition.ts";
 import {
   REPEATED_TABLE_FIXTURE,
   SIMPLE_TABLE_FIXTURE,
@@ -39,7 +40,7 @@ test("shows empty state before a PDF is open", async ({ page }) => {
   await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
 
-test("shows floating grid panel with tools after open; cell actions after grid selection", async ({
+test("shows floating grid panel with tools after open; cell actions stay visible and disabled until a grid is selected", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
@@ -47,10 +48,35 @@ test("shows floating grid panel with tools after open; cell actions after grid s
   await expect(pageOverlay(page, 0)).toBeVisible();
   const panel = page.locator("[data-grid-panel]");
   await expect(panel).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Create" })).toBeVisible();
-  await expect(
-    panel.getByRole("button", { name: "Merge selected cells", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Create" })).toBeChecked();
+  const createBox = await panel
+    .getByRole("radio", { name: "Create" })
+    .boundingBox();
+  const selectBox = await panel
+    .getByRole("radio", { name: "Select" })
+    .boundingBox();
+  const applyBox = await panel
+    .getByRole("button", { name: "Apply grid to similar tables" })
+    .boundingBox();
+  expect(createBox).not.toBeNull();
+  expect(selectBox).not.toBeNull();
+  expect(applyBox).not.toBeNull();
+  expect(createBox!.x).toBeLessThan(selectBox!.x);
+  expect(selectBox!.x).toBeLessThan(applyBox!.x);
+  const cellActions = [
+    "Merge selected cells",
+    "Unmerge selected cells",
+    "Split selected row",
+    "Split selected columns",
+    "Delete selected row",
+    "Delete selected column",
+    "Delete selected grid",
+  ];
+  for (const name of cellActions) {
+    await expect(
+      panel.getByRole("button", { name, exact: true }),
+    ).toBeDisabled();
+  }
 
   await armCreateGridTool(page, {
     suggestFromText: false,
@@ -61,8 +87,14 @@ test("shows floating grid panel with tools after open; cell actions after grid s
   await page.getByRole("radio", { name: "Select" }).click();
   await clickInViewSpace(page, 0, { x: 120, y: 160 });
   await expect(
+    panel.getByRole("button", { name: "Delete selected grid", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    panel.getByRole("button", { name: "Split selected row", exact: true }),
+  ).toBeEnabled();
+  await expect(
     panel.getByRole("button", { name: "Merge selected cells", exact: true }),
-  ).toBeVisible();
+  ).toBeDisabled();
 });
 
 test("creates a uniform 3×3 grid when suggest is off", async ({ page }) => {
@@ -559,7 +591,8 @@ test("rotate-90 fixture uses a 792×612 view box and keeps segments inside it", 
     rows: "3",
     columns: "3",
   });
-  await dragInViewSpace(page, 0, { x: 80, y: 80 }, { x: 700, y: 520 });
+  /* This page is wide enough that (80, 80) lies under the top-left grid panel. */
+  await dragInViewSpace(page, 0, { x: 80, y: 160 }, { x: 700, y: 520 });
 
   const lines = await readSegmentLines(overlay);
   expect(activeSegmentCount(lines)).toBe(24);
@@ -635,6 +668,15 @@ test("floating grid panel can be dragged and keeps position when the selection c
 
   const beforeDrag = await panel.boundingBox();
   expect(beforeDrag).not.toBeNull();
+  const scroll = page.locator(".document-scroll");
+  const scrollBox = await scroll.boundingBox();
+  expect(scrollBox).not.toBeNull();
+  expect(
+    Math.abs(beforeDrag!.x - scrollBox!.x - GRID_PANEL_INSET_PX),
+  ).toBeLessThan(2);
+  expect(
+    Math.abs(beforeDrag!.y - scrollBox!.y - GRID_PANEL_INSET_PX),
+  ).toBeLessThan(2);
 
   const grip = panel.getByRole("button", { name: "Move panel" });
   const gripBox = await grip.boundingBox();
@@ -643,13 +685,13 @@ test("floating grid panel can be dragged and keeps position when the selection c
   const startY = gripBox!.y + gripBox!.height / 2;
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  /* Default is top-right; drag down-left where there is room to move. */
-  await page.mouse.move(startX - 160, startY + 120, { steps: 8 });
+  /* Default is top-left; drag down-right where there is room to move. */
+  await page.mouse.move(startX + 160, startY + 120, { steps: 8 });
   await page.mouse.up();
 
   const afterDrag = await panel.boundingBox();
   expect(afterDrag).not.toBeNull();
-  expect(beforeDrag!.x - afterDrag!.x).toBeGreaterThan(80);
+  expect(afterDrag!.x - beforeDrag!.x).toBeGreaterThan(80);
   expect(afterDrag!.y - beforeDrag!.y).toBeGreaterThan(40);
 
   const afterDragPos = { x: afterDrag!.x, y: afterDrag!.y };

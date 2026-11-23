@@ -20,7 +20,7 @@ import {
 
 type UseGridPanelPositionOptions = {
   scrollRef: RefObject<HTMLElement | null>;
-  /** `null` until the user finishes a drag; then default top-right applies. */
+  /** `null` until the user finishes a drag; then the default top-left applies. */
   userOffset: GridPanelOffset | null;
   onUserOffset: (offset: GridPanelOffset) => void;
   measureKey: string;
@@ -108,13 +108,7 @@ export function useGridPanelPosition({
     scrollport == null
       ? null
       : clampGridPanelOffset(
-          userOffset ??
-            defaultGridPanelOffset(
-              scrollport,
-              panelSize.width > 0 && panelSize.height > 0
-                ? panelSize
-                : { width: 1, height: 1 },
-            ),
+          userOffset ?? defaultGridPanelOffset(),
           scrollport,
           panelSize.width > 0 && panelSize.height > 0
             ? panelSize

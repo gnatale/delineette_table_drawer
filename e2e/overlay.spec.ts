@@ -20,10 +20,6 @@ import {
   verticalLineXs,
 } from "./overlay.ts";
 
-/* Run scenarios in file order; skip the rest if one fails (each test still
- * reloads the app in beforeEach). */
-test.describe.configure({ mode: "serial" });
-
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });

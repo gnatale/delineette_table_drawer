@@ -44,6 +44,8 @@ type DocumentViewProps = {
   textBoxCache: TextBoxCache;
   /** Select-tool click on the page where no grid is hit; forwarded to the overlay. */
   onPageBackgroundSelect?: (pageIndex: number) => void;
+  /** Fired when scroll or layout changes which page is nearest the viewport top. */
+  onNearestPageIndexChange?: (pageIndex: number) => void;
   ref?: React.Ref<DocumentViewHandle>;
 };
 
@@ -57,6 +59,7 @@ export function DocumentView({
   editorSession,
   textBoxCache,
   onPageBackgroundSelect,
+  onNearestPageIndexChange,
   ref,
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -65,7 +68,7 @@ export function DocumentView({
     useState<GridPanelOffset | null>(null);
 
   const pageRotationOffsets = editorSession.editorState.pageRotationOffsets;
-  const { layout, visible } = usePageStackWindow(
+  const { layout, visible, nearestPageIndex } = usePageStackWindow(
     scrollRef,
     pages,
     scale,
@@ -75,6 +78,10 @@ export function DocumentView({
   useLayoutEffect(() => {
     layoutRef.current = layout;
   }, [layout]);
+
+  useLayoutEffect(() => {
+    onNearestPageIndexChange?.(nearestPageIndex);
+  }, [nearestPageIndex, onNearestPageIndexChange]);
 
   const { prepareCenter, preparePoint } = useDocumentZoom(
     scrollRef,

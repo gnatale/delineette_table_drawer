@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 
 import {
   buildPageStackLayout,
+  nearestPageIndexFromLayout,
   visiblePageRange,
   type PageStackLayout,
   type VisibleRange,
@@ -12,6 +13,7 @@ import {
 type PageStackWindowState = {
   layout: PageStackLayout;
   visible: VisibleRange;
+  nearestPageIndex: number;
 };
 
 /**
@@ -41,17 +43,20 @@ export function usePageStackWindow(
     startIndex: 0,
     endIndex: Math.max(0, pages.length - 1),
   }));
+  const [nearestPageIndex, setNearestPageIndex] = useState(0);
 
   const recompute = useCallback(() => {
     const el = scrollRef.current;
     if (!el || pages.length === 0) {
       setVisible({ startIndex: 0, endIndex: -1 });
+      setNearestPageIndex(0);
       return;
     }
     const overscan = Math.max(el.clientHeight, 400);
     setVisible(
       visiblePageRange(layout, el.scrollTop, el.clientHeight, overscan),
     );
+    setNearestPageIndex(nearestPageIndexFromLayout(layout, el.scrollTop));
   }, [layout, pages.length, scrollRef]);
 
   useLayoutEffect(() => {
@@ -73,5 +78,5 @@ export function usePageStackWindow(
     };
   }, [recompute, scrollRef]);
 
-  return { layout, visible };
+  return { layout, visible, nearestPageIndex };
 }

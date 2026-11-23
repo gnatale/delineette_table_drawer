@@ -23,6 +23,8 @@ import "./App.css";
 
 export default function App() {
   const [scale, setScale] = useState(1);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [nearestPageIndex, setNearestPageIndex] = useState(0);
   const documentViewRef = useRef<DocumentViewHandle>(null);
 
   const onOpened = useCallback(() => {
@@ -200,18 +202,21 @@ export default function App() {
         onInitialColumnsChange={editorSession.onInitialColumnsChange}
         style={editorSession.editorState.style}
         onStyleChange={editorSession.onStyleChange}
-        rotationEnabled={rotationEnabled}
-        onRotateCw={() => runRotation("cw")}
-        onRotateCcw={() => runRotation("ccw")}
-        onResetRotation={() => runRotation("reset")}
+        sidebarOpen={sidebarOpen}
+        onSidebarOpenChange={setSidebarOpen}
       />
       <div className="app-main">
-        {pagesReady ? (
+        {pagesReady && sidebarOpen ? (
           <PageSidebar
             pageCount={pageCount}
             pageRotationOffsets={editorSession.editorState.pageRotationOffsets}
             selected={pageSelection.selection.selected}
+            currentPageIndex={nearestPageIndex}
             onPageClick={onSidebarPageClick}
+            rotationEnabled={rotationEnabled}
+            onRotateCw={() => runRotation("cw")}
+            onRotateCcw={() => runRotation("ccw")}
+            onResetRotation={() => runRotation("reset")}
           />
         ) : null}
         <DocumentView
@@ -225,6 +230,7 @@ export default function App() {
           editorSession={editorSession}
           textBoxCache={textBoxCache}
           onPageBackgroundSelect={onPageBackgroundSelect}
+          onNearestPageIndexChange={setNearestPageIndex}
         />
       </div>
     </div>

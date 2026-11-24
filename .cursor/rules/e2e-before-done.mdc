@@ -1,20 +1,23 @@
 ---
-description: Run Playwright e2e tests before finishing code changes
+description: Run Playwright e2e tests before finishing src changes
 alwaysApply: true
 ---
 
 # E2e tests before done
 
-When you **change project code** (source, tests, config) and are about to **mark the task complete** or tell the user the work is ready, run the Playwright suite from the repo root.
+When you **modified any file under `src/`** in this task and are about to **mark the task complete** or tell the user the work is ready, run the Playwright suite from the repo root.
 
 1. Run **`npm run test:e2e`**.
 2. If Playwright is not available (`playwright: command not found`, or `@playwright/test` cannot be resolved), run **`npm install`**, then retry.
 3. If the browser executable is missing (`Executable doesn't exist`, or Playwright tells you to download browsers), run **`npx playwright install chromium`**, then retry **`npm run test:e2e`**.
 4. **Fix failures** and re-run until the suite passes. Do not finish while it fails.
 
-Skip this when the task was **read-only** (questions, review) or you made **no file edits**.
+Skip this when:
 
-This is in addition to lint, typecheck, and **`npm test`** (Vitest) in `pre-commit-before-done.mdc`. Both suites run before the work is called done. Playwright starts the dev server itself. Do not set `CI=1` for this local check.
+- the task was **read-only** (questions, review), or
+- you made **no edits under `src/`** (for example only `scripts/`, `e2e/`, docs, config, or `.cursor/`).
+
+This is in addition to lint, typecheck, and **`npm test`** (Vitest) in `pre-commit-before-done.mdc`. When `src/` changed, both suites run before the work is called done. Playwright starts the dev server itself. Do not set `CI=1` for this local check.
 
 ```bash
 npm run test:e2e

@@ -1,15 +1,18 @@
 ---
-description: Run lint, typecheck, and Vitest before finishing code changes
+description: Run lint, typecheck, and Vitest before finishing src changes
 alwaysApply: true
 ---
 
 # Lint, typecheck, and Vitest before done
 
-When you **change project code** (source, tests, config) and are about to **mark the task complete** or tell the user the work is ready:
+When you **modified any file under `src/`** in this task and are about to **mark the task complete** or tell the user the work is ready:
 
 1. From the repo root, run **`npm run lint`**, **`npm run typecheck`**, and **`npm test`**.
 2. **Fix failures** and re-run until all three pass. Do not finish while any fails.
 
-Skip this when the task was **read-only** (questions, review) or you made **no file edits**.
+Skip this when:
+
+- the task was **read-only** (questions, review), or
+- you made **no edits under `src/`** (for example only `scripts/`, `e2e/`, docs, config, or `.cursor/`).
 
 Do not stage files or run the Git pre-commit hook for this check. Prefer these commands over IDE diagnostics alone (e.g. `react-hooks/set-state-in-effect`). Playwright e2e is a separate check in `e2e-before-done.mdc`.

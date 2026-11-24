@@ -153,6 +153,34 @@ export async function dragInViewSpace(
   });
 }
 
+/** View-space center of the selected grid's move grip. */
+export async function readMoveHandleCenter(
+  page: Page,
+  pageIndex = 0,
+): Promise<{ x: number; y: number }> {
+  const overlay = pageOverlay(page, pageIndex);
+  const handle = overlay.locator('[data-move-handle="true"]');
+  await handle.waitFor({ state: "visible" });
+  const x = Number(await handle.getAttribute("x"));
+  const y = Number(await handle.getAttribute("y"));
+  const width = Number(await handle.getAttribute("width"));
+  const height = Number(await handle.getAttribute("height"));
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** Primary-button drag starting on the move grip, by view-space delta. */
+export async function dragFromMoveHandle(
+  page: Page,
+  pageIndex: number,
+  delta: { x: number; y: number },
+): Promise<void> {
+  const center = await readMoveHandleCenter(page, pageIndex);
+  await dragInViewSpace(page, pageIndex, center, {
+    x: center.x + delta.x,
+    y: center.y + delta.y,
+  });
+}
+
 /** Single primary click at a view-space point on the overlay. */
 export async function clickInViewSpace(
   page: Page,

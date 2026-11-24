@@ -1,6 +1,7 @@
 import { headerPrefixLength } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import type { ViewPoint } from "../../pdf/viewSpace.ts";
+import { moveHandleTopLeft, pointInMoveHandle } from "../overlay/moveHandle.ts";
 import type { GridSelection } from "./editorSessionTypes.ts";
 
 export type BoundaryHit = {
@@ -17,8 +18,8 @@ export type InteriorHit = {
   columnSpan: number;
 };
 
-export type SelectionHandleHit = {
-  kind: "selection-handle";
+export type MoveHandleHit = {
+  kind: "move-handle";
   gridId: string;
 };
 
@@ -28,7 +29,7 @@ export type HeaderHandleHit = {
 };
 
 export type SelectHit =
-  BoundaryHit | InteriorHit | SelectionHandleHit | HeaderHandleHit;
+  BoundaryHit | InteriorHit | MoveHandleHit | HeaderHandleHit;
 
 type Scored<T> = { hit: T; distance: number; gridIndex: number };
 
@@ -244,28 +245,27 @@ function hitTestHeaderHandle(
   );
 }
 
-function hitTestSelectionHandle(
+function hitTestMoveHandle(
   point: ViewPoint,
   grid: Grid,
-  selection: GridSelection,
   handleSize: number,
+  viewWidth: number,
+  viewHeight: number,
 ): boolean {
-  if (selection.gridId !== grid.id) {
-    return false;
-  }
-  const xCorner = grid.colBoundaries[selection.columnEnd + 1];
-  const yCorner = grid.rowBoundaries[selection.rowEnd + 1];
-  const outward = handleSize * 0.25;
-  return (
-    point.x >= xCorner - handleSize &&
-    point.x <= xCorner + outward &&
-    point.y >= yCorner - handleSize &&
-    point.y <= yCorner + outward
+  const xMin = grid.colBoundaries[0]!;
+  const yMin = grid.rowBoundaries[0]!;
+  const handle = moveHandleTopLeft(
+    xMin,
+    yMin,
+    handleSize,
+    viewWidth,
+    viewHeight,
   );
+  return pointInMoveHandle(point, handle);
 }
 
 /**
- * Select-tool hit test: selection handle, then boundaries, then cell interior.
+ * Select-tool hit test: move grip, header bar, boundaries, then cell interior.
  * `tolerance` is in view-space points (e.g. from `cssPixelsToViewPoints`).
  */
 export function hitTestSelect(
@@ -275,13 +275,18 @@ export function hitTestSelect(
   tolerance: number,
   selection: GridSelection | null = null,
   handleSize = 0,
+  viewWidth = Number.POSITIVE_INFINITY,
+  viewHeight = Number.POSITIVE_INFINITY,
 ): SelectHit | null {
   const pageGrids = gridsOnPage(grids, pageIndex);
 
   if (selection && handleSize > 0) {
     const grid = pageGrids.find((entry) => entry.id === selection.gridId);
-    if (grid && hitTestSelectionHandle(point, grid, selection, handleSize)) {
-      return { kind: "selection-handle", gridId: grid.id };
+    if (
+      grid &&
+      hitTestMoveHandle(point, grid, handleSize, viewWidth, viewHeight)
+    ) {
+      return { kind: "move-handle", gridId: grid.id };
     }
     if (
       grid &&

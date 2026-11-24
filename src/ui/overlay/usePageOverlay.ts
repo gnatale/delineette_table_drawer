@@ -31,7 +31,7 @@ import {
 } from "../editor/hitTest.ts";
 import {
   selectionForCellClick,
-  selectionRangeBetween,
+  selectionRangeFromAnchor,
 } from "../editor/gridSelection.ts";
 import type { PageFrameData } from "../document/usePageFrame.ts";
 import {
@@ -93,8 +93,10 @@ type GestureState =
       kind: "selection-range";
       pointerId: number;
       gridId: string;
-      anchorRow: number;
-      anchorColumn: number;
+      anchorRowStart: number;
+      anchorRowEnd: number;
+      anchorColumnStart: number;
+      anchorColumnEnd: number;
       scale: number;
     }
   | {
@@ -120,9 +122,6 @@ function activeGestureCursor(
   }
   if (gesture.kind === "boundary") {
     return { kind: "boundary", axis: gesture.axis };
-  }
-  if (gesture.kind === "selection-range") {
-    return { kind: "selection-handle" };
   }
   if (gesture.kind === "header-handle") {
     return { kind: "header-handle" };
@@ -395,11 +394,15 @@ export function usePageOverlay({
           tolerance,
           pageSelection,
           handleSize,
+          frame.viewWidth,
+          frame.viewHeight,
         ) ?? null,
       );
     },
     [
       frame.pageIndex,
+      frame.viewHeight,
+      frame.viewWidth,
       handleSize,
       session.editorState,
       session.selection,
@@ -419,10 +422,10 @@ export function usePageOverlay({
    *    finish the grid (suggest or uniform).
    * 4. Select tool, no hit — page background click: clears grid selection,
    *    `onPageBackgroundSelect`, releases capture.
-   * 5. Select tool, selection-handle hit — starts range-resize gesture (no undo).
+   * 5. Select tool, move-handle hit — starts move-grid gesture (one undo on up).
    * 6. Select tool, header-handle hit — starts header-prefix gesture (one undo on up).
    * 7. Select tool, boundary hit — starts boundary-drag gesture from `startGrid`.
-   * 8. Select tool, interior hit — sets span selection and starts move-grid gesture.
+   * 8. Select tool, interior hit — sets cell selection and starts range-drag (no undo).
    */
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<SVGSVGElement>) => {
@@ -477,6 +480,8 @@ export function usePageOverlay({
         tolerance,
         pageSelection,
         handleSize,
+        frame.viewWidth,
+        frame.viewHeight,
       );
       if (!hit) {
         session.setSelection(null);
@@ -485,18 +490,19 @@ export function usePageOverlay({
         return;
       }
 
-      if (hit.kind === "selection-handle") {
-        const selected = session.selection;
-        if (!selected || selected.gridId !== hit.gridId) {
+      if (hit.kind === "move-handle") {
+        const gridForMove = grids.find((entry) => entry.id === hit.gridId);
+        if (!gridForMove) {
           cancelGesture(event);
           return;
         }
+        session.beginGesture();
         assignGesture({
-          kind: "selection-range",
+          kind: "move",
           pointerId: event.pointerId,
           gridId: hit.gridId,
-          anchorRow: selected.rowStart,
-          anchorColumn: selected.columnStart,
+          startGrid: gridForMove,
+          start: point,
           scale,
         });
         return;
@@ -540,23 +546,20 @@ export function usePageOverlay({
 
       if (hit.kind === "interior") {
         const grid = grids.find((entry) => entry.id === hit.gridId);
-        if (grid) {
-          session.setSelection(
-            selectionForCellClick(grid, hit.rowSpan, hit.columnSpan),
-          );
-        }
-        const gridForMove = grids.find((entry) => entry.id === hit.gridId);
-        if (!gridForMove) {
+        if (!grid) {
           cancelGesture(event);
           return;
         }
-        session.beginGesture();
+        const anchor = selectionForCellClick(grid, hit.rowSpan, hit.columnSpan);
+        session.setSelection(anchor);
         assignGesture({
-          kind: "move",
+          kind: "selection-range",
           pointerId: event.pointerId,
           gridId: hit.gridId,
-          startGrid: gridForMove,
-          start: point,
+          anchorRowStart: anchor.rowStart,
+          anchorRowEnd: anchor.rowEnd,
+          anchorColumnStart: anchor.columnStart,
+          anchorColumnEnd: anchor.columnEnd,
           scale,
         });
         return;
@@ -639,10 +642,14 @@ export function usePageOverlay({
           return;
         }
         session.setSelection(
-          selectionRangeBetween(
+          selectionRangeFromAnchor(
             gesture.gridId,
-            gesture.anchorRow,
-            gesture.anchorColumn,
+            {
+              rowStart: gesture.anchorRowStart,
+              rowEnd: gesture.anchorRowEnd,
+              columnStart: gesture.anchorColumnStart,
+              columnEnd: gesture.anchorColumnEnd,
+            },
             span.rowSpan,
             span.columnSpan,
           ),
@@ -800,8 +807,17 @@ export function usePageOverlay({
         frame.pageIndex,
         session.selection,
         handleSize,
+        frame.viewWidth,
+        frame.viewHeight,
       ),
-    [frame.pageIndex, handleSize, session.editorState.grids, session.selection],
+    [
+      frame.pageIndex,
+      frame.viewHeight,
+      frame.viewWidth,
+      handleSize,
+      session.editorState.grids,
+      session.selection,
+    ],
   );
 
   const pointerHitHighlight = useMemo(

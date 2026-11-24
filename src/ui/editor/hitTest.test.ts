@@ -159,9 +159,9 @@ describe("header handle hit test", () => {
   });
 });
 
-describe("selection handle hit test", () => {
-  it("prefers the handle over a boundary at the selection corner", () => {
-    const handleSize = 4;
+describe("move handle hit test", () => {
+  it("prefers the move grip over a boundary at the grid corner", () => {
+    const handleSize = 8;
     const selection = {
       gridId: "g1",
       rowStart: 0,
@@ -170,13 +170,42 @@ describe("selection handle hit test", () => {
       columnEnd: 0,
     };
     const hit = hitTestSelect(
-      { x: 50, y: 40 },
+      { x: 4, y: 4 },
       [twoByTwo],
       0,
       2,
       selection,
       handleSize,
+      200,
+      200,
     );
-    expect(hit).toEqual({ kind: "selection-handle", gridId: "g1" });
+    expect(hit).toEqual({ kind: "move-handle", gridId: "g1" });
+  });
+
+  it("still returns interior for a point inside a cell away from the grip", () => {
+    const handleSize = 8;
+    const selection = {
+      gridId: "g1",
+      rowStart: 0,
+      rowEnd: 0,
+      columnStart: 0,
+      columnEnd: 0,
+    };
+    const hit = hitTestSelect(
+      { x: 25, y: 20 },
+      [twoByTwo],
+      0,
+      2,
+      selection,
+      handleSize,
+      200,
+      200,
+    );
+    expect(hit).toEqual({
+      kind: "interior",
+      gridId: "g1",
+      rowSpan: 0,
+      columnSpan: 0,
+    });
   });
 });

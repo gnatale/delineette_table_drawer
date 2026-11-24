@@ -37,3 +37,19 @@ export function selectionRangeBetween(
     columnEnd: Math.max(anchorColumn, targetColumn),
   };
 }
+
+/** Extends an anchor range to include the target cell span (inclusive). */
+export function selectionRangeFromAnchor(
+  gridId: string,
+  anchor: CellRange,
+  targetRow: number,
+  targetColumn: number,
+): GridSelection {
+  return {
+    gridId,
+    rowStart: Math.min(anchor.rowStart, targetRow),
+    rowEnd: Math.max(anchor.rowEnd, targetRow),
+    columnStart: Math.min(anchor.columnStart, targetColumn),
+    columnEnd: Math.max(anchor.columnEnd, targetColumn),
+  };
+}

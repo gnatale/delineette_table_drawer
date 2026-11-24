@@ -4,7 +4,6 @@ import type { SelectHit } from "../editor/hitTest.ts";
 export type ActiveGestureCursor =
   | { kind: "move" }
   | { kind: "boundary"; axis: "column" | "row" }
-  | { kind: "selection-handle" }
   | { kind: "header-handle" };
 
 export type OverlayCursorInput = {
@@ -28,8 +27,6 @@ export function overlayCursorClass(input: OverlayCursorInput): string {
         return gesture.axis === "column"
           ? "page-overlay--col-resize"
           : "page-overlay--row-resize";
-      case "selection-handle":
-        return "page-overlay--selection-handle";
       case "header-handle":
         return "page-overlay--header-handle";
     }
@@ -39,8 +36,8 @@ export function overlayCursorClass(input: OverlayCursorInput): string {
   if (!hit) {
     return "page-overlay--select";
   }
-  if (hit.kind === "selection-handle") {
-    return "page-overlay--selection-handle";
+  if (hit.kind === "move-handle") {
+    return "page-overlay--cell-move";
   }
   if (hit.kind === "header-handle") {
     return "page-overlay--header-handle";

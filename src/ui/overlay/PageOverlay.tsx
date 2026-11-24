@@ -96,19 +96,14 @@ export function PageOverlay({
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            {selectionChrome.selectionHandle && (
+            {selectionChrome.moveHandle && (
               <rect
-                className="page-overlay__selection-handle"
-                x={
-                  selectionChrome.selectionHandle.x -
-                  selectionChrome.selectionHandle.size
-                }
-                y={
-                  selectionChrome.selectionHandle.y -
-                  selectionChrome.selectionHandle.size
-                }
-                width={selectionChrome.selectionHandle.size}
-                height={selectionChrome.selectionHandle.size}
+                className="page-overlay__move-handle"
+                data-move-handle="true"
+                x={selectionChrome.moveHandle.x}
+                y={selectionChrome.moveHandle.y}
+                width={selectionChrome.moveHandle.size}
+                height={selectionChrome.moveHandle.size}
                 vectorEffect="non-scaling-stroke"
               />
             )}

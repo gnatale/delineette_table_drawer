@@ -5,7 +5,7 @@ import type { SelectionChrome } from "./overlayPaint.ts";
 import {
   HEADER_HANDLE_LABEL,
   handleHoverLabel,
-  SELECTION_HANDLE_LABEL,
+  MOVE_HANDLE_LABEL,
 } from "./handleHoverLabel.ts";
 
 const chrome: SelectionChrome = {
@@ -14,7 +14,7 @@ const chrome: SelectionChrome = {
   xMax: 200,
   yMax: 160,
   cellRect: { xMin: 0, yMin: 0, xMax: 100, yMax: 80 },
-  selectionHandle: { x: 100, y: 80, size: 8 },
+  moveHandle: { x: 0, y: 0, size: 8 },
   columnTicks: [],
   rowTicks: [],
   headerHandle: {
@@ -27,7 +27,7 @@ const chrome: SelectionChrome = {
   headerBand: { xMin: 0, yMin: 0, xMax: 200, yMax: 40 },
 };
 
-const selectionHit: SelectHit = { kind: "selection-handle", gridId: "g1" };
+const moveHit: SelectHit = { kind: "move-handle", gridId: "g1" };
 const headerHit: SelectHit = { kind: "header-handle", gridId: "g1" };
 
 function labelFor(
@@ -45,12 +45,12 @@ function labelFor(
 }
 
 describe("handleHoverLabel", () => {
-  it("anchors the selection grip label at the grip's outer corner", () => {
-    expect(labelFor(selectionHit)).toEqual({
-      kind: "selection-handle",
-      text: SELECTION_HANDLE_LABEL,
-      leftPercent: 50,
-      topPercent: 20,
+  it("anchors the move grip label at the grip's bottom-right", () => {
+    expect(labelFor(moveHit)).toEqual({
+      kind: "move-handle",
+      text: MOVE_HANDLE_LABEL,
+      leftPercent: 4,
+      topPercent: 2,
     });
   });
 
@@ -72,12 +72,12 @@ describe("handleHoverLabel", () => {
     };
     expect(labelFor(boundary)).toBeNull();
     expect(labelFor(null)).toBeNull();
-    expect(labelFor(selectionHit, { gestureActive: true })).toBeNull();
+    expect(labelFor(moveHit, { gestureActive: true })).toBeNull();
     expect(
       labelFor(headerHit, {
         selectionChrome: { ...chrome, headerHandle: null },
       }),
     ).toBeNull();
-    expect(labelFor(selectionHit, { viewWidth: 0 })).toBeNull();
+    expect(labelFor(moveHit, { viewWidth: 0 })).toBeNull();
   });
 });

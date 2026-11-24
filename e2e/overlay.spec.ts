@@ -10,6 +10,7 @@ import {
 import {
   activeSegmentCount,
   clickInViewSpace,
+  dragFromMoveHandle,
   dragInViewSpace,
   horizontalLineYs,
   armCreateGridTool,
@@ -174,7 +175,38 @@ test("suggests a grid from text in the simple-table region", async ({
   ).toBe(true);
 });
 
-test("moves the selected grid when dragging the interior", async ({ page }) => {
+test("interior drag selects cells without moving grid lines", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await createUniformGrid2x2(page);
+
+  const overlay = pageOverlay(page, 0);
+  const before = await readSegmentLines(overlay);
+
+  await page.getByRole("radio", { name: "Select" }).click();
+  await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 250, y: 350 });
+
+  const after = await readSegmentLines(overlay);
+  expect(after.length).toBe(before.length);
+  for (let i = 0; i < before.length; i += 1) {
+    const a = after[i]!;
+    const b = before[i]!;
+    expect(a.x1).toBeCloseTo(b.x1, 1);
+    expect(a.x2).toBeCloseTo(b.x2, 1);
+    expect(a.y1).toBeCloseTo(b.y1, 1);
+    expect(a.y2).toBeCloseTo(b.y2, 1);
+  }
+
+  const selectionWidth = await overlay
+    .locator(".page-overlay__selection-cell")
+    .evaluate((el) => Number(el.getAttribute("width")));
+  expect(selectionWidth).toBeGreaterThan(90);
+});
+
+test("moves the selected grid when dragging the move grip", async ({
+  page,
+}) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
   await armCreateGridTool(page, {
     suggestFromText: false,
@@ -187,12 +219,7 @@ test("moves the selected grid when dragging the interior", async ({ page }) => {
 
   await page.getByRole("radio", { name: "Select" }).click();
   const delta = { x: 24, y: 18 };
-  await dragInViewSpace(
-    page,
-    0,
-    { x: 150, y: 250 },
-    { x: 150 + delta.x, y: 250 + delta.y },
-  );
+  await dragFromMoveHandle(page, 0, delta);
 
   const after = await readSegmentLines(pageOverlay(page, 0));
   expect(after.length).toBe(before.length);
@@ -278,8 +305,7 @@ test("drags an internal vertical boundary and clamps to the neighbor gap", async
   expect(beforeXs).toEqual([100, 200, 300, 400]);
 
   await page.getByRole("radio", { name: "Select" }).click();
-  /* y=250 sits on the vertical boundary and off the selection handle at the
-   * bottom-right of the top-left cell (200, 300). */
+  /* y=250 sits on the vertical boundary, not on the top-left move grip. */
   await dragInViewSpace(page, 0, { x: 200, y: 250 }, { x: 350, y: 250 });
 
   const afterXs = verticalLineXs(await readSegmentLines(overlay));
@@ -336,8 +362,7 @@ test("merge cells removes the interior line and unmerge restores it", async ({
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 
   await page.getByRole("radio", { name: "Select" }).click();
-  await clickInViewSpace(page, 0, { x: 150, y: 250 });
-  await dragInViewSpace(page, 0, { x: 198, y: 298 }, { x: 250, y: 250 });
+  await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 250, y: 250 });
 
   const overlay = pageOverlay(page, 0);
   const beforeMerge = activeSegmentCount(await readSegmentLines(overlay));
@@ -386,14 +411,12 @@ test("merge cells stays disabled when merging would break the rectangle rule", a
   await dragInViewSpace(page, 0, { x: 100, y: 200 }, { x: 300, y: 400 });
 
   await page.getByRole("radio", { name: "Select" }).click();
-  await clickInViewSpace(page, 0, { x: 150, y: 250 });
-  await dragInViewSpace(page, 0, { x: 198, y: 298 }, { x: 250, y: 250 });
+  await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 250, y: 250 });
   await page
     .getByRole("button", { name: "Merge selected cells", exact: true })
     .click();
 
-  await clickInViewSpace(page, 0, { x: 250, y: 250 });
-  await dragInViewSpace(page, 0, { x: 298, y: 348 }, { x: 250, y: 350 });
+  await dragInViewSpace(page, 0, { x: 150, y: 350 }, { x: 150, y: 250 });
   await expect(
     page.getByRole("button", { name: "Merge selected cells", exact: true }),
   ).toBeDisabled();
@@ -459,7 +482,7 @@ test("Undo is disabled before any edit and after open", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
 });
 
-test("one interior drag then Undo restores segment positions", async ({
+test("one move-grip drag then Undo restores segment positions", async ({
   page,
 }) => {
   await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
@@ -469,12 +492,7 @@ test("one interior drag then Undo restores segment positions", async ({
 
   await page.getByRole("radio", { name: "Select" }).click();
   const delta = { x: 30, y: 12 };
-  await dragInViewSpace(
-    page,
-    0,
-    { x: 150, y: 250 },
-    { x: 150 + delta.x, y: 250 + delta.y },
-  );
+  await dragFromMoveHandle(page, 0, delta);
 
   await expect(page.getByRole("button", { name: "Undo" })).toBeEnabled();
   await page.getByRole("button", { name: "Undo" }).click();
@@ -518,7 +536,7 @@ test("Ctrl/Cmd+Z matches the Undo button", async ({ page }) => {
   const before = await readSegmentLines(overlay);
 
   await page.getByRole("radio", { name: "Select" }).click();
-  await dragInViewSpace(page, 0, { x: 150, y: 250 }, { x: 200, y: 280 });
+  await dragFromMoveHandle(page, 0, { x: 50, y: 30 });
 
   await page.keyboard.press("ControlOrMeta+KeyZ");
   const afterShortcut = await readSegmentLines(overlay);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid, SegmentRef } from "../../core/types.ts";
+import { MOVE_HANDLE_GAP_PT } from "./moveHandle.ts";
 import {
   paintSegments,
   segmentIsOnSelectedRange,
@@ -87,6 +88,26 @@ describe("segmentIsOnSelectedRange", () => {
           segment.y2 === 80,
       ),
     ).toBe(false);
+  });
+
+  it("places the move handle up-left of the grid bbox", () => {
+    const g = grid({
+      colBoundaries: [100, 200, 300],
+      rowBoundaries: [50, 130, 210],
+    });
+    const chrome = selectionChromeForPage(
+      [g],
+      0,
+      { ...rangeSelection, gridId: "g1" },
+      8,
+      500,
+      800,
+    );
+    expect(chrome?.moveHandle).toEqual({
+      x: 100 - MOVE_HANDLE_GAP_PT - 8,
+      y: 50 - MOVE_HANDLE_GAP_PT - 8,
+      size: 8,
+    });
   });
 
   it("places the header handle on the boundary under the first row by default", () => {

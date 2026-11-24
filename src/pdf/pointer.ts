@@ -12,7 +12,7 @@ import {
 /** Max pointer distance from a grid line (CSS px) that still counts as a hit. */
 export const HIT_TOLERANCE_CSS_PX = 6;
 
-/** Selection range resize grip on the bottom-right of the highlighted cells. */
+/** Move grip and header bar control size in CSS pixels. */
 export const SELECTION_HANDLE_CSS_PX = 8;
 
 /** Client size of the page canvas element (CSS px). These sizes can be slightly different

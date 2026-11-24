@@ -4,6 +4,7 @@ import { segmentRefsEqual } from "../../core/validations.ts";
 import type { Grid, GridStyle, Rect, SegmentRef } from "../../core/types.ts";
 import type { GridSelection } from "../editor/editorSessionTypes.ts";
 import type { BoundaryHit, SelectHit } from "../editor/hitTest.ts";
+import { moveHandleTopLeft, type MoveHandleRect } from "./moveHandle.ts";
 
 export type PaintedSegment = {
   key: string;
@@ -55,8 +56,8 @@ export type SelectionChrome = {
   yMax: number;
   /** Selected cell interior; omitted when span indices are out of range. */
   cellRect: { xMin: number; yMin: number; xMax: number; yMax: number } | null;
-  /** Bottom-right resize grip in view space (corner x,y and edge length). */
-  selectionHandle: { x: number; y: number; size: number } | null;
+  /** Top-left move grip in view space. */
+  moveHandle: MoveHandleRect | null;
   /** Small vertical segments on each column boundary, centered on the grid. */
   columnTicks: { x: number; y1: number; y2: number }[];
   /** Small horizontal segments on each row boundary, centered on the grid. */
@@ -135,6 +136,8 @@ export function selectionChromeForPage(
   pageIndex: number,
   selection: GridSelection | null,
   handleSize: number = 0,
+  viewWidth: number = Number.POSITIVE_INFINITY,
+  viewHeight: number = Number.POSITIVE_INFINITY,
 ): SelectionChrome | null {
   if (!selection) {
     return null;
@@ -181,13 +184,9 @@ export function selectionChromeForPage(
         yMax: grid.rowBoundaries[rowEnd + 1],
       }
     : null;
-  const selectionHandle =
-    cellRect && handleSize > 0
-      ? {
-          x: cellRect.xMax,
-          y: cellRect.yMax,
-          size: handleSize,
-        }
+  const moveHandle =
+    handleSize > 0
+      ? moveHandleTopLeft(xMin, yMin, handleSize, viewWidth, viewHeight)
       : null;
 
   const prefix = headerPrefixLength(grid.rowCategories);
@@ -218,7 +217,7 @@ export function selectionChromeForPage(
     xMax,
     yMax,
     cellRect,
-    selectionHandle,
+    moveHandle,
     columnTicks,
     rowTicks,
     headerHandle,

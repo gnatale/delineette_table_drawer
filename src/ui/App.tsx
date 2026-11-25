@@ -27,9 +27,12 @@ import { usePdfExport } from "./usePdfExport.ts";
 import { useTableExport } from "./useTableExport.ts";
 import { useProjectSave } from "./useProjectSave.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
+import { PhoneDesktopNotice } from "./PhoneDesktopNotice.tsx";
+import { usePhoneEditorBlocked } from "./usePhoneEditorBlocked.ts";
 import "./App.css";
 
 export default function App() {
+  const phoneEditorBlocked = usePhoneEditorBlocked();
   const [scale, setScale] = useState(1);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [nearestPageIndex, setNearestPageIndex] = useState(0);
@@ -80,6 +83,7 @@ export default function App() {
   const pageSelection = usePageSelection(session?.id ?? null, pageCount);
 
   const documentOpen = status === "ready";
+  const showPhoneDesktopNotice = phoneEditorBlocked && documentOpen;
   const pagesReady =
     documentOpen && pages.length === pageCount && pageCount > 0;
   const rotationEnabled =
@@ -188,41 +192,46 @@ export default function App() {
         aria-label="Project zip file"
         onChange={onProjectChange}
       />
-      <Toolbar
-        scale={scale}
-        onPickPdf={onPickPdf}
-        onPickProject={onPickProject}
-        onSaveProject={() => {
-          void projectSave.onSaveProject();
-        }}
-        isSavingProject={projectSave.isSaving}
-        onExportPdf={() => {
-          void pdfExport.onExportPdf();
-        }}
-        isExportingPdf={pdfExport.isExporting}
-        onExportTables={() => {
-          void tableExport.onExportTables();
-        }}
-        isExportingTables={tableExport.isExporting}
-        onZoomIn={onZoomIn}
-        onZoomOut={onZoomOut}
-        onFitWidth={onFitWidth}
-        documentOpen={documentOpen}
-        onUndo={editorSession.onUndo}
-        canUndo={editorSession.canUndo}
-        suggestFromText={editorSession.suggestFromText}
-        onSuggestFromTextChange={editorSession.setSuggestFromText}
-        initialRows={editorSession.initialRows}
-        initialColumns={editorSession.initialColumns}
-        onInitialRowsChange={editorSession.onInitialRowsChange}
-        onInitialColumnsChange={editorSession.onInitialColumnsChange}
-        style={editorSession.editorState.style}
-        onStyleChange={editorSession.onStyleChange}
-        sidebarOpen={sidebarOpen}
-        onSidebarOpenChange={setSidebarOpen}
-      />
+      <div inert={showPhoneDesktopNotice ? true : undefined}>
+        <Toolbar
+          scale={scale}
+          onPickPdf={onPickPdf}
+          onPickProject={onPickProject}
+          onSaveProject={() => {
+            void projectSave.onSaveProject();
+          }}
+          isSavingProject={projectSave.isSaving}
+          onExportPdf={() => {
+            void pdfExport.onExportPdf();
+          }}
+          isExportingPdf={pdfExport.isExporting}
+          onExportTables={() => {
+            void tableExport.onExportTables();
+          }}
+          isExportingTables={tableExport.isExporting}
+          onZoomIn={onZoomIn}
+          onZoomOut={onZoomOut}
+          onFitWidth={onFitWidth}
+          documentOpen={documentOpen}
+          onUndo={editorSession.onUndo}
+          canUndo={editorSession.canUndo}
+          suggestFromText={editorSession.suggestFromText}
+          onSuggestFromTextChange={editorSession.setSuggestFromText}
+          initialRows={editorSession.initialRows}
+          initialColumns={editorSession.initialColumns}
+          onInitialRowsChange={editorSession.onInitialRowsChange}
+          onInitialColumnsChange={editorSession.onInitialColumnsChange}
+          style={editorSession.editorState.style}
+          onStyleChange={editorSession.onStyleChange}
+          sidebarOpen={sidebarOpen}
+          onSidebarOpenChange={setSidebarOpen}
+        />
+      </div>
       <AppBanner message={bannerMessage} onDismiss={dismissBanner} />
-      <div className="app-main">
+      <div
+        className="app-main"
+        inert={showPhoneDesktopNotice ? true : undefined}
+      >
         {pagesReady && sidebarOpen ? (
           <PageSidebar
             pageCount={pageCount}
@@ -250,8 +259,10 @@ export default function App() {
           textBoxCache={textBoxCache}
           onPageBackgroundSelect={onPageBackgroundSelect}
           onNearestPageIndexChange={setNearestPageIndex}
+          phoneEditorBlocked={phoneEditorBlocked}
         />
       </div>
+      {showPhoneDesktopNotice ? <PhoneDesktopNotice /> : null}
     </div>
   );
 }

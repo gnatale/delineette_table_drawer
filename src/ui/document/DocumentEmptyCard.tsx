@@ -5,6 +5,7 @@ type DocumentEmptyCardProps = {
   errorMessage: string | null;
   onPickPdf: () => void;
   onPickProject: () => void;
+  phoneEditorBlocked?: boolean;
 };
 
 /** Centered open/load actions when no document pages are shown. */
@@ -13,6 +14,7 @@ export function DocumentEmptyCard({
   errorMessage,
   onPickPdf,
   onPickProject,
+  phoneEditorBlocked = false,
 }: DocumentEmptyCardProps) {
   const busy = status === "loading";
 
@@ -54,6 +56,9 @@ export function DocumentEmptyCard({
         </div>
         <p className="document-empty__footnote">
           Your files stay in this browser.
+          {phoneEditorBlocked ? (
+            <> Drawing tables needs a computer with a mouse.</>
+          ) : null}
         </p>
       </div>
     </div>

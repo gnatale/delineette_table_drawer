@@ -7,10 +7,12 @@ alwaysApply: true
 
 When you **modified any file under `src/`** in this task and are about to **mark the task complete** or tell the user the work is ready, run the Playwright suite from the repo root.
 
-1. Run **`npm run test:e2e`**.
+1. Run **`PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" npm run test:e2e`** with full permissions (the browser and dev server must launch outside the sandbox).
 2. If Playwright is not available (`playwright: command not found`, or `@playwright/test` cannot be resolved), run **`npm install`**, then retry.
-3. If the browser executable is missing (`Executable doesn't exist`, or Playwright tells you to download browsers), run **`npx playwright install chromium`**, then retry **`npm run test:e2e`**.
+3. If the browser executable is still missing (`Executable doesn't exist`, or Playwright tells you to download browsers), run **`PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" npx playwright install chromium`**, then retry step 1.
 4. **Fix failures** and re-run until the suite passes. Do not finish while it fails.
+
+Why the override: the Cursor sandbox sets `PLAYWRIGHT_BROWSERS_PATH` to a temp folder that changes every session and starts empty, so the first run always fails with `Executable doesn't exist` and re-downloads Chromium. The stable cache at `~/Library/Caches/ms-playwright` keeps the browsers between sessions.
 
 Skip this when:
 
@@ -20,8 +22,8 @@ Skip this when:
 This is in addition to lint, typecheck, and **`npm test`** (Vitest) in `pre-commit-before-done.mdc`. When `src/` changed, both suites run before the work is called done. Playwright starts the dev server itself. Do not set `CI=1` for this local check.
 
 ```bash
-npm run test:e2e
-# only when the browser executable is missing:
-npx playwright install chromium
-npm run test:e2e
+PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" npm run test:e2e
+# only when the browser executable is still missing:
+PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" npx playwright install chromium
+PLAYWRIGHT_BROWSERS_PATH="$HOME/Library/Caches/ms-playwright" npm run test:e2e
 ```

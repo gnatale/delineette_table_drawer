@@ -49,6 +49,7 @@ type DocumentViewProps = {
   onNearestPageIndexChange?: (pageIndex: number) => void;
   onPickPdf: () => void;
   onPickProject: () => void;
+  phoneEditorBlocked?: boolean;
   ref?: React.Ref<DocumentViewHandle>;
 };
 
@@ -65,6 +66,7 @@ export function DocumentView({
   onNearestPageIndexChange,
   onPickPdf,
   onPickProject,
+  phoneEditorBlocked = false,
   ref,
 }: DocumentViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -229,6 +231,7 @@ export function DocumentView({
           errorMessage={errorMessage}
           onPickPdf={onPickPdf}
           onPickProject={onPickProject}
+          phoneEditorBlocked={phoneEditorBlocked}
         />
       ) : null}
       {showPages && (

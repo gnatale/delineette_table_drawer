@@ -52,9 +52,16 @@ const GROUP_START_X = 392;
 const GROUP_WIDTH = 90;
 /** Right edge of the "n" text, relative to the group start. */
 const COUNT_RIGHT_OFFSET = 36;
-/** Right edge of the "%" text, relative to the group start. */
-const PERCENT_RIGHT_OFFSET = 76;
-const TABLE_RIGHT_X = GROUP_START_X + GROUP_WIDTH * 4 - 6;
+/**
+ * Right edge of the "%" text, relative to the group start. Kept only 25pt after
+ * the "n" right edge so the two columns nearly touch (a 5-character value such
+ * as "12.5%" leaves a gap of about 2pt).
+ */
+const PERCENT_RIGHT_OFFSET = COUNT_RIGHT_OFFSET + 25;
+/** Widest percentage text, used to find the left edge of the "%" column. */
+const WIDEST_PERCENT_TEXT = "00.0%";
+const TABLE_RIGHT_X =
+  GROUP_START_X + GROUP_WIDTH * 3 + PERCENT_RIGHT_OFFSET + 6;
 
 type Arm = {
   name: string;
@@ -476,16 +483,21 @@ function drawColumnHeader(page: PDFPage, fonts: Fonts, topY: number): number {
     ...ARMS.map((arm) => ({ name: arm.name, n: arm.n })),
     { name: "Total", n: TOTAL_N },
   ];
+  const percentColumnWidth = fonts.regular.widthOfTextAtSize(
+    WIDEST_PERCENT_TEXT,
+    FONT_SIZE,
+  );
   groups.forEach((group, groupIndex) => {
     const startX = GROUP_START_X + groupIndex * GROUP_WIDTH;
+    // Centre over the span from the widest "n" text to the "%" right edge.
     const centerX =
-      startX + (COUNT_RIGHT_OFFSET + PERCENT_RIGHT_OFFSET) / 2 - 8;
+      startX + (COUNT_RIGHT_OFFSET - 14 + PERCENT_RIGHT_OFFSET) / 2;
     drawCentered(page, group.name, centerX, armNameY, fonts.bold);
     drawCentered(page, `(N=${group.n})`, centerX, armCountY, fonts.bold);
     drawRule(
       page,
       armCountY - 3,
-      startX + 8,
+      startX + COUNT_RIGHT_OFFSET - 20,
       startX + PERCENT_RIGHT_OFFSET + 2,
     );
     // Level 3: n and % labels.
@@ -496,10 +508,11 @@ function drawColumnHeader(page: PDFPage, fonts: Fonts, topY: number): number {
       columnLabelY,
       fonts.bold,
     );
-    drawRightAligned(
+    // The "%" label is left-aligned with the left edge of the percent column.
+    drawText(
       page,
       "%",
-      startX + PERCENT_RIGHT_OFFSET,
+      startX + PERCENT_RIGHT_OFFSET - percentColumnWidth,
       columnLabelY,
       fonts.bold,
     );

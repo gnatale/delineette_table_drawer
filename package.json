@@ -21,6 +21,7 @@
     "generate:brand-assets": "vite-node scripts/generate-brand-assets.ts",
     "generate:og-image": "vite-node scripts/generate-og-image.ts",
     "generate:table-fixture": "vite-node scripts/generate-table-fixture.ts",
+    "generate:clinical-ae-fixture": "vite-node scripts/generate-clinical-ae-fixture.ts",
     "prepare": "husky"
   },
   "dependencies": {

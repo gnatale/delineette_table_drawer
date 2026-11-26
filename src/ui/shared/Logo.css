@@ -1,0 +1,74 @@
+.logo {
+  margin: 0;
+  color: var(--color-accent);
+}
+
+.logo__text {
+  position: relative;
+}
+
+/* Toolbar: plain wordmark; the D mark replaces it on narrow screens. */
+.logo--toolbar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.logo--toolbar .logo__mark {
+  display: none;
+  flex-shrink: 0;
+}
+
+.logo--toolbar .logo__text {
+  flex-shrink: 0;
+}
+
+/*
+ * Hero: wordmark over a thin grid that fades out toward the edges.
+ * The word is about 4.7em wide, so the size is capped at 20% of the
+ * container's inline size (the empty card) to keep it from overflowing.
+ * The grid extends past the box by 0.9em on each side and fades out
+ * before it reaches the card edge.
+ */
+.logo--hero {
+  position: relative;
+  display: block;
+  padding: 0.5em 0;
+  font-size: min(3rem, 20cqw);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-align: center;
+}
+
+.logo--hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.9em;
+  background-image:
+    linear-gradient(rgb(15 110 102 / 28%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(15 110 102 / 28%) 1px, transparent 1px);
+  background-size: 0.23em 0.23em;
+  mask-image: radial-gradient(ellipse at center, #000 15%, transparent 72%);
+}
+
+@media (max-width: 720px) {
+  .logo--toolbar .logo__mark {
+    display: block;
+  }
+
+  .logo--toolbar .logo__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}

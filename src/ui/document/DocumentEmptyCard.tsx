@@ -1,3 +1,4 @@
+import { Logo } from "../shared/Logo.tsx";
 import "./DocumentEmptyCard.css";
 
 type DocumentEmptyCardProps = {
@@ -26,7 +27,7 @@ export function DocumentEmptyCard({
     >
       <div className="document-empty__card">
         <header className="document-empty__header">
-          <h1 className="document-empty__title">Delineette</h1>
+          <Logo variant="hero" />
           <p className="document-empty__tagline">PDF Table Drawer</p>
         </header>
         <div className="document-empty__separator" aria-hidden="true" />

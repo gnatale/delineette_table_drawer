@@ -1,10 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
-  <defs>
-    <clipPath id="bg">
-      <rect width="32" height="32" rx="7"/>
-    </clipPath>
-  </defs>
   <rect width="32" height="32" rx="7" fill="#0f6e66"/>
-  <path clip-path="url(#bg)" d="M4 0v32M8 0v32M12 0v32M16 0v32M20 0v32M24 0v32M28 0v32M0 4h32M0 8h32M0 12h32M0 16h32M0 20h32M0 24h32M0 28h32" stroke="#fff" stroke-opacity="0.18" stroke-width="0.6"/>
+  <path d="M8 0v32M16 0v32M24 0v32M0 8h32M0 16h32M0 24h32" stroke="#5fa8a0" stroke-width="1"/>
   <path fill="#fff" fill-rule="evenodd" d="M7 6h11a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7H7zM12 11v10h6a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2z"/>
 </svg>

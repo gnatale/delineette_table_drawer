@@ -15,6 +15,7 @@ import {
 
 import type { GridStyle } from "../../core/types.ts";
 import { IconButton } from "../shared/IconButton.tsx";
+import { Logo } from "../shared/Logo.tsx";
 import { formatZoomPercent } from "../shared/zoom.ts";
 import { useOptionsPanel } from "./useOptionsPanel.ts";
 import "./Toolbar.css";
@@ -108,7 +109,7 @@ export function Toolbar({
       >
         <PanelLeft aria-hidden size={TOOLBAR_ICON_SIZE} />
       </IconButton>
-      <h1 className="toolbar-title">Delineette</h1>
+      <Logo variant="toolbar" />
       <div className="toolbar-actions">
         <div className="toolbar-group" role="group" aria-label="File">
           <IconButton

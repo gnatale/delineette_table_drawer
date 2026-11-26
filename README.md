@@ -1,6 +1,8 @@
-# Delineette Table Drawer
+# Delineette PDF Table Drawer
 
-PDF table grid drawer.
+![Delineette logo](docs/brand/logo-wordmark.svg)
+
+PDF table drawer.
 
 IMPORTANT: this app is currently in development. The description in this section describes the functionalities that will be implemented after completing all tasks in the TODO section below.
 
@@ -66,6 +68,23 @@ npm run build -- --base=/my-app/
 ```
 
 Or set `base: '/my-app/'` in `vite.config.ts`. Asset URLs (including PDF.js font/cmap fetches) use `import.meta.env.BASE_URL`, so they stay aligned with where the app is hosted.
+
+Social preview URLs (`og:image`, `og:url`) are built from `VITE_SITE_URL` in `.env`, not from Vite’s `base`. When you deploy under a subpath, set `VITE_SITE_URL` to the full public URL including that subpath (for example `https://example.org/my-app`), and confirm `/og-image.png` resolves there.
+
+### Social preview image and brand assets
+
+Set `VITE_SITE_URL` in `.env` (see `.env.example`) so `npm run build` injects Open Graph meta tags into `dist/index.html`.
+
+The brand has two logos: the D mark (`public/favicon.svg`, also used in the app via `LogoMark`) and the teal wordmark over a thin fading grid (`docs/brand/logo-wordmark.svg`, outlined text, used in the README and the social preview image). The in-app wordmark is plain HTML/CSS (`Logo`), so update both if you change the font weight, spacing, or grid.
+
+Regenerate the outlined wordmark and the social preview PNG after changing either:
+
+```bash
+npm run generate:brand-assets
+npm run generate:og-image
+```
+
+`generate:og-image` uses Playwright Chromium (same as e2e) and reads the wordmark SVG, so run `generate:brand-assets` first. The PNG is written to `public/og-image.png` and is copied into `dist/` on build.
 
 ## TODO
 

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import type { EditorState } from "../core/index.ts";
+import { exportFileName } from "./exportFileName.ts";
 import type { BannerNotifier } from "./useBanner.ts";
 import {
   exportAnnotatedPdf,
@@ -42,6 +43,7 @@ async function pageGeometriesFromDocument(
 export function usePdfExport(
   document: PDFDocumentProxy | null,
   getSourceBytes: () => Uint8Array | null,
+  sourceFileName: string | null | undefined,
   editorState: EditorState,
   banner: BannerNotifier,
 ) {
@@ -68,7 +70,7 @@ export function usePdfExport(
         pageRotationOffsets: editorState.pageRotationOffsets,
         style: editorState.style,
       });
-      downloadPdfBytes(bytes, "annotated.pdf");
+      downloadPdfBytes(bytes, exportFileName(sourceFileName, "annotated"));
     } catch (error: unknown) {
       if (error instanceof ExportPdfError) {
         banner.show(error.message, "error");
@@ -78,7 +80,7 @@ export function usePdfExport(
     } finally {
       setIsExporting(false);
     }
-  }, [banner, document, editorState, getSourceBytes]);
+  }, [banner, document, editorState, getSourceBytes, sourceFileName]);
 
   return {
     onExportPdf,

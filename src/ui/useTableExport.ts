@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import { buildTableDataSheets, type EditorState } from "../core/index.ts";
+import { exportFileName } from "./exportFileName.ts";
 import type { BannerNotifier } from "./useBanner.ts";
 import {
   effectiveRotate,
@@ -31,6 +32,7 @@ export function useTableExport(
   document: PDFDocumentProxy | null,
   editorState: EditorState,
   pageCount: number,
+  sourceFileName: string | null | undefined,
   banner: BannerNotifier,
 ) {
   const [isExporting, setIsExporting] = useState(false);
@@ -72,7 +74,7 @@ export function useTableExport(
       });
 
       const blob = await exportTableDataWorkbook(sheets);
-      downloadBlob(blob, "tables.xlsx");
+      downloadBlob(blob, exportFileName(sourceFileName, "tables"));
     } catch (error: unknown) {
       if (error instanceof ExportTableDataError) {
         banner.show(error.message, "error");
@@ -82,7 +84,7 @@ export function useTableExport(
     } finally {
       setIsExporting(false);
     }
-  }, [banner, document, editorState, pageCount]);
+  }, [banner, document, editorState, pageCount, sourceFileName]);
 
   return {
     onExportTables,

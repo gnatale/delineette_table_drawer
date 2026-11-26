@@ -15,6 +15,8 @@ export type OpenedSession = {
    * load must apply PDF and grids in one step without the editor wiping state early.
    */
   id: number;
+  /** Browser file name from the Open PDF or Load project pick (export download prefix). */
+  sourceFileName: string;
   document: PDFDocumentProxy;
   editorState: EditorState;
   warnings: string[];

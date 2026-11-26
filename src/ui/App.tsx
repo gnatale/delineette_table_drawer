@@ -89,9 +89,11 @@ export default function App() {
   const rotationEnabled =
     pagesReady && pageSelection.selection.selected.size > 0;
 
+  const sourceFileName = session?.sourceFileName;
   const pdfExport = usePdfExport(
     document,
     getSourceBytes,
+    sourceFileName,
     editorSession.editorState,
     notifier,
   );
@@ -99,12 +101,14 @@ export default function App() {
     document,
     editorSession.editorState,
     pageCount,
+    sourceFileName,
     notifier,
   );
   const projectSave = useProjectSave(
     getSourceBytes,
     editorSession.editorState,
     documentOpen,
+    sourceFileName,
     notifier,
   );
 

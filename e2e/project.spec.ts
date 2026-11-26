@@ -30,7 +30,7 @@ test("round-trips a grid through save and load project", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save project" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("project.zip");
+  expect(download.suggestedFilename()).toBe("simple-table-project.zip");
   const savePath = await download.path();
   expect(savePath).toBeTruthy();
 

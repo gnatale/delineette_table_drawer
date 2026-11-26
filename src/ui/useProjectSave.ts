@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { EditorState } from "../core/index.ts";
 import { buildProjectZip, ProjectFileError } from "../project/index.ts";
+import { exportFileName } from "./exportFileName.ts";
 import type { BannerNotifier } from "./useBanner.ts";
 
 function downloadBytes(
@@ -26,6 +27,7 @@ export function useProjectSave(
   getSourceBytes: () => Uint8Array | null,
   editorState: EditorState,
   documentOpen: boolean,
+  sourceFileName: string | null | undefined,
   banner: BannerNotifier,
 ) {
   const [isSaving, setIsSaving] = useState(false);
@@ -44,7 +46,11 @@ export function useProjectSave(
     setIsSaving(true);
     try {
       const zipBytes = await buildProjectZip(sourcePdfBytes, editorState);
-      downloadBytes(zipBytes, "project.zip", "application/zip");
+      downloadBytes(
+        zipBytes,
+        exportFileName(sourceFileName, "project"),
+        "application/zip",
+      );
     } catch (error: unknown) {
       if (error instanceof ProjectFileError) {
         banner.show(error.message, "error");
@@ -54,7 +60,7 @@ export function useProjectSave(
     } finally {
       setIsSaving(false);
     }
-  }, [banner, documentOpen, editorState, getSourceBytes]);
+  }, [banner, documentOpen, editorState, getSourceBytes, sourceFileName]);
 
   return { onSaveProject, isSaving };
 }

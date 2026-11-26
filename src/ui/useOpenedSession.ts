@@ -50,6 +50,7 @@ export function useOpenedSession(onOpened: () => void, banner: BannerNotifier) {
     (
       pdf: PDFDocumentProxy,
       sourceBytes: Uint8Array,
+      sourceFileName: string,
       editorState: OpenedSession["editorState"],
       warnings: string[],
     ) => {
@@ -58,6 +59,7 @@ export function useOpenedSession(onOpened: () => void, banner: BannerNotifier) {
       sourceBytesRef.current = sourceBytes;
       setSession({
         id: newSessionId(),
+        sourceFileName,
         document: pdf,
         editorState,
         warnings,
@@ -104,6 +106,7 @@ export function useOpenedSession(onOpened: () => void, banner: BannerNotifier) {
         installSession(
           pdf,
           ownedCopy,
+          file.name,
           editorStateForPageCount(pdf.numPages),
           [],
         );
@@ -183,7 +186,7 @@ export function useOpenedSession(onOpened: () => void, banner: BannerNotifier) {
           pdf.numPages,
           viewSizes,
         );
-        installSession(pdf, sourcePdfBytes, editorState, warnings);
+        installSession(pdf, sourcePdfBytes, file.name, editorState, warnings);
       } catch (error: unknown) {
         if (loadGenerationRef.current !== generation) {
           return;

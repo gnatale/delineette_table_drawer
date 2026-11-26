@@ -152,7 +152,7 @@ test("downloads annotated PDF after creating a grid", async ({ page }) => {
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export PDF" }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("annotated.pdf");
+  expect(download.suggestedFilename()).toBe("simple-table-annotated.pdf");
 
   const savePath = await download.path();
   expect(savePath).toBeTruthy();

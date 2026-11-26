@@ -49,7 +49,7 @@ test("shows empty state before a PDF is open", async ({ page }) => {
     page.getByRole("link", { name: "Watch the tutorial" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "support@example.com" }),
+    page.getByRole("link", { name: "Contact me on LinkedIn" }),
   ).toBeVisible();
   await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
 });
@@ -64,10 +64,9 @@ test("help popover with tutorial and support links stays available after a PDF o
   await expect(
     help.getByRole("link", { name: "Watch the tutorial" }),
   ).toBeVisible();
-  await expect(help.getByRole("link", { name: /@/ })).toHaveAttribute(
-    "href",
-    /^mailto:/,
-  );
+  await expect(
+    help.getByRole("link", { name: "Contact me on LinkedIn" }),
+  ).toHaveAttribute("href", /^https:\/\/www\.linkedin\.com\/in\//);
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
 });

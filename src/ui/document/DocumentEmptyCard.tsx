@@ -1,6 +1,10 @@
 import { Check, Play } from "lucide-react";
 import { Logo } from "../shared/Logo.tsx";
-import { SUPPORT_EMAIL, TUTORIAL_URL } from "../shared/supportLinks.ts";
+import {
+  CONTACT_LABEL,
+  CONTACT_URL,
+  TUTORIAL_URL,
+} from "../shared/supportLinks.ts";
 import "./DocumentEmptyCard.css";
 
 const PRIVACY_POINTS = [
@@ -96,8 +100,13 @@ export function DocumentEmptyCard({
         ) : null}
         <p className="document-empty__footnote document-empty__footnote--hint">
           Questions or feedback?{" "}
-          <a className="document-empty__link" href={`mailto:${SUPPORT_EMAIL}`}>
-            {SUPPORT_EMAIL}
+          <a
+            className="document-empty__link"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {CONTACT_LABEL}
           </a>
         </p>
       </div>

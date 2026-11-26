@@ -1,8 +1,12 @@
 import { useRef } from "react";
-import { CircleHelp, Mail, Play } from "lucide-react";
+import { CircleHelp, MessageCircle, Play } from "lucide-react";
 
 import { IconButton } from "../shared/IconButton.tsx";
-import { SUPPORT_EMAIL, TUTORIAL_URL } from "../shared/supportLinks.ts";
+import {
+  CONTACT_LABEL,
+  CONTACT_URL,
+  TUTORIAL_URL,
+} from "../shared/supportLinks.ts";
 import { useOptionsPanel } from "./useOptionsPanel.ts";
 
 const HELP_ICON_SIZE = 16;
@@ -47,9 +51,14 @@ export function HelpPanel() {
             <Play aria-hidden size={HELP_ICON_SIZE} />
             Watch the tutorial
           </a>
-          <a className="toolbar-help-link" href={`mailto:${SUPPORT_EMAIL}`}>
-            <Mail aria-hidden size={HELP_ICON_SIZE} />
-            {SUPPORT_EMAIL}
+          <a
+            className="toolbar-help-link"
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle aria-hidden size={HELP_ICON_SIZE} />
+            {CONTACT_LABEL}
           </a>
           <p className="toolbar-help-note">
             Runs in your browser. Your PDFs are never uploaded or stored.

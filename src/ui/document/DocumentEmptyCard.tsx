@@ -1,7 +1,13 @@
-import { Play } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { Logo } from "../shared/Logo.tsx";
 import { SUPPORT_EMAIL, TUTORIAL_URL } from "../shared/supportLinks.ts";
 import "./DocumentEmptyCard.css";
+
+const PRIVACY_POINTS = [
+  "Runs in your browser",
+  "Your PDFs are never uploaded or stored",
+  "No cookies or analytics",
+];
 
 type DocumentEmptyCardProps = {
   status: "empty" | "loading" | "error";
@@ -32,43 +38,56 @@ export function DocumentEmptyCard({
           <Logo variant="hero" />
           <p className="document-empty__tagline">PDF Table Drawer</p>
         </header>
-        <div className="document-empty__separator" aria-hidden="true" />
         {busy ? <p className="document-empty__status">Loading…</p> : null}
         {status === "error" && errorMessage ? (
           <p className="document-empty__error" role="alert">
             {errorMessage}
           </p>
         ) : null}
-        <div className="document-empty__actions">
-          <button
-            type="button"
-            className="document-empty__button document-empty__button--primary"
-            disabled={busy}
-            onClick={onPickPdf}
+        {/* One shrink-wrapped column so the buttons, tutorial link, and list share a left edge. */}
+        <div className="document-empty__column">
+          <div className="document-empty__actions">
+            <button
+              type="button"
+              className="document-empty__button document-empty__button--primary"
+              disabled={busy}
+              onClick={onPickPdf}
+            >
+              Open PDF
+            </button>
+            <button
+              type="button"
+              className="document-empty__button document-empty__button--secondary"
+              disabled={busy}
+              onClick={onPickProject}
+            >
+              Load project
+            </button>
+          </div>
+          <a
+            className="document-empty__tutorial"
+            href={TUTORIAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            Open PDF
-          </button>
-          <button
-            type="button"
-            className="document-empty__button document-empty__button--secondary"
-            disabled={busy}
-            onClick={onPickProject}
-          >
-            Load project
-          </button>
+            <Play size={14} aria-hidden="true" />
+            Watch the tutorial
+          </a>
+          <div
+            className="document-empty__separator document-empty__separator--compact"
+            aria-hidden="true"
+          />
+          <ul className="document-empty__privacy">
+            {PRIVACY_POINTS.map((point) => (
+              <li key={point} className="document-empty__privacy-item">
+                <Check size={14} aria-hidden="true" />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
-        <a
-          className="document-empty__tutorial"
-          href={TUTORIAL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Play size={14} aria-hidden="true" />
-          Watch the tutorial
-        </a>
         <p className="document-empty__footnote">
-          Runs in your browser. Your PDFs are never uploaded or stored. Provided
-          &quot;as is&quot;. Please verify the extracted data.
+          Provided &quot;as is&quot;. Please verify the extracted data.
         </p>
         {phoneEditorBlocked ? (
           <p className="document-empty__footnote document-empty__footnote--hint">

@@ -20,7 +20,7 @@
 }
 
 .document-empty__header {
-  margin: 0;
+  margin: 0 0 32px;
 }
 
 .document-empty__tagline {
@@ -38,26 +38,39 @@
   background: var(--color-border);
 }
 
+/* Tighter rule between the tutorial link and the privacy list. */
+.document-empty__separator--compact {
+  margin: 20px 0;
+}
+
 .document-empty__status {
-  margin: -16px 0 20px;
+  margin: 0 0 20px;
   color: var(--color-text-muted);
 }
 
 .document-empty__error {
-  margin: -16px 0 20px;
+  margin: 0 0 20px;
   font-size: 0.875rem;
   color: var(--color-danger);
+}
+
+/* Shrink-wrapped to its widest child and centered in the card; content inside is left-aligned. */
+.document-empty__column {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 14px;
+  text-align: left;
 }
 
 .document-empty__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
   margin-bottom: 20px;
 }
 
 .document-empty__button {
+  flex: 1 1 8.5rem;
   min-height: var(--control-size);
   min-width: 8.5rem;
   padding: 0 20px;
@@ -94,10 +107,11 @@
 }
 
 .document-empty__tutorial {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: fit-content;
+  margin: 0 auto;
   gap: 6px;
-  margin-bottom: 24px;
   font-size: 0.875rem;
   color: var(--color-accent);
   text-decoration: none;
@@ -111,6 +125,29 @@
 .document-empty__link {
   color: inherit;
   text-decoration: underline;
+}
+
+.document-empty__privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.document-empty__privacy-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.document-empty__privacy-item svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
 }
 
 .document-empty__footnote {

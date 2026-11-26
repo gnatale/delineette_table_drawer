@@ -32,7 +32,18 @@ test("shows empty state before a PDF is open", async ({ page }) => {
       .getByRole("button", { name: "Open PDF", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Your PDFs are never uploaded or stored.", { exact: false }),
+    page.getByRole("listitem").filter({ hasText: "Runs in your browser" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: "Your PDFs are never uploaded or stored" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "No cookies or analytics" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Provided "as is"', { exact: false }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Watch the tutorial" }),

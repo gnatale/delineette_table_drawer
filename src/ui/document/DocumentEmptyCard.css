@@ -93,8 +93,33 @@
   background: var(--color-control-hover);
 }
 
+.document-empty__tutorial {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 24px;
+  font-size: 0.875rem;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.document-empty__tutorial:hover,
+.document-empty__link:hover {
+  text-decoration: underline;
+}
+
+.document-empty__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .document-empty__footnote {
   margin: 0;
   font-size: 0.8125rem;
+  line-height: 1.5;
   color: var(--color-text-muted);
+}
+
+.document-empty__footnote--hint {
+  margin-top: 8px;
 }

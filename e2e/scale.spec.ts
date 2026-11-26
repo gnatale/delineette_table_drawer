@@ -17,6 +17,19 @@ test("page sidebar controls hidden before a PDF is open", async ({ page }) => {
   ).toHaveCount(0);
 });
 
+test("zoom buttons are disabled before a PDF is open and enabled after", async ({
+  page,
+}) => {
+  const zoomButtons = ["Zoom out", "Zoom in", "Fit width"];
+  for (const name of zoomButtons) {
+    await expect(page.getByRole("button", { name })).toBeDisabled();
+  }
+  await openPdfFixture(page, "test-fixtures/multipage-blank.pdf");
+  for (const name of zoomButtons) {
+    await expect(page.getByRole("button", { name })).toBeEnabled();
+  }
+});
+
 test("releasing Space after pan does not re-trigger zoom on the focused button", async ({
   page,
 }) => {

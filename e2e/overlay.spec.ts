@@ -32,9 +32,33 @@ test("shows empty state before a PDF is open", async ({ page }) => {
       .getByRole("button", { name: "Open PDF", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Your files stay in this browser."),
+    page.getByText("Your PDFs are never uploaded or stored.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Watch the tutorial" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "support@example.com" }),
   ).toBeVisible();
   await expect(page.locator("[data-grid-panel]")).toHaveCount(0);
+});
+
+test("help popover with tutorial and support links stays available after a PDF opens", async ({
+  page,
+}) => {
+  await openPdfFixture(page, tableFixturePath(SIMPLE_TABLE_FIXTURE.fileName));
+  await expect(page.locator(".document-empty")).toHaveCount(0);
+  await page.getByRole("button", { name: "Help" }).click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  await expect(
+    help.getByRole("link", { name: "Watch the tutorial" }),
+  ).toBeVisible();
+  await expect(help.getByRole("link", { name: /@/ })).toHaveAttribute(
+    "href",
+    /^mailto:/,
+  );
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
 });
 
 test("shows floating grid panel with tools after open; cell actions stay visible and disabled until a grid is selected", async ({

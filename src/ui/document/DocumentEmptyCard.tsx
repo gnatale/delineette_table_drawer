@@ -1,4 +1,6 @@
+import { Play } from "lucide-react";
 import { Logo } from "../shared/Logo.tsx";
+import { SUPPORT_EMAIL, TUTORIAL_URL } from "../shared/supportLinks.ts";
 import "./DocumentEmptyCard.css";
 
 type DocumentEmptyCardProps = {
@@ -55,11 +57,29 @@ export function DocumentEmptyCard({
             Load project
           </button>
         </div>
+        <a
+          className="document-empty__tutorial"
+          href={TUTORIAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Play size={14} aria-hidden="true" />
+          Watch the tutorial
+        </a>
         <p className="document-empty__footnote">
-          Your files stay in this browser.
-          {phoneEditorBlocked ? (
-            <> Drawing tables needs a computer with a mouse.</>
-          ) : null}
+          Runs in your browser. Your PDFs are never uploaded or stored. Provided
+          &quot;as is&quot;. Please verify the extracted data.
+        </p>
+        {phoneEditorBlocked ? (
+          <p className="document-empty__footnote document-empty__footnote--hint">
+            Drawing tables needs a computer with a mouse.
+          </p>
+        ) : null}
+        <p className="document-empty__footnote document-empty__footnote--hint">
+          Questions or feedback?{" "}
+          <a className="document-empty__link" href={`mailto:${SUPPORT_EMAIL}`}>
+            {SUPPORT_EMAIL}
+          </a>
         </p>
       </div>
     </div>

@@ -17,6 +17,7 @@ import type { GridStyle } from "../../core/types.ts";
 import { IconButton } from "../shared/IconButton.tsx";
 import { Logo } from "../shared/Logo.tsx";
 import { formatZoomPercent } from "../shared/zoom.ts";
+import { HelpPanel } from "./HelpPanel.tsx";
 import { useOptionsPanel } from "./useOptionsPanel.ts";
 import "./Toolbar.css";
 
@@ -170,6 +171,7 @@ export function Toolbar({
           <div className="toolbar-group" role="group" aria-label="Zoom">
             <IconButton
               onClick={onZoomOut}
+              disabled={!documentOpen}
               aria-label="Zoom out"
               title="Zoom out"
             >
@@ -178,7 +180,12 @@ export function Toolbar({
             <span className="toolbar-zoom-label">
               {formatZoomPercent(scale)}
             </span>
-            <IconButton onClick={onZoomIn} aria-label="Zoom in" title="Zoom in">
+            <IconButton
+              onClick={onZoomIn}
+              disabled={!documentOpen}
+              aria-label="Zoom in"
+              title="Zoom in"
+            >
               <ZoomIn aria-hidden size={TOOLBAR_ICON_SIZE} />
             </IconButton>
             <IconButton
@@ -325,6 +332,7 @@ export function Toolbar({
             ) : null}
           </div>
         </div>
+        <HelpPanel />
       </div>
     </header>
   );

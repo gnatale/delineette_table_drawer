@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 import "./IconButton.css";
 
@@ -10,6 +10,8 @@ type IconButtonProps = {
   variant?: IconButtonVariant;
   /** When true, renders the pressed toggle style (e.g. sidebar open). */
   pressed?: boolean;
+  /** Forwarded to the `<button>` (React 19 passes `ref` as a normal prop). */
+  ref?: Ref<HTMLButtonElement>;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
 /** Square 32px icon control shared by the toolbar, sidebar, and grid panel. */

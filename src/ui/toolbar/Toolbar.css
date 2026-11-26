@@ -129,6 +129,38 @@
   right: 0;
 }
 
+/* Pushes the help button to the far right of the toolbar row. */
+.toolbar-help-anchor {
+  margin-left: auto;
+}
+
+.toolbar-help-panel {
+  gap: 8px;
+  min-width: 14rem;
+}
+
+.toolbar-help-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.toolbar-help-link:hover {
+  text-decoration: underline;
+}
+
+.toolbar-help-note {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
 .toolbar-options-section {
   display: flex;
   flex-direction: column;

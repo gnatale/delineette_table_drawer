@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Sync dist/ to the S3 bucket named in .env. Does not create the bucket or configure CloudFront.
 # Upload dist/ to the private S3 bucket named in .env.
 # Hashed files under assets/ are cached for a year. index.html is uploaded
 # with no-cache only after those files exist, so a refresh loads HTML that

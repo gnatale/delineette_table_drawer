@@ -1,4 +1,6 @@
-![Delineette logo](docs/brand/logo-wordmark.svg)
+<p align="center">
+  <img src="docs/brand/logo-wordmark.svg" alt="Delineette logo" />
+</p>
 
 # Delineette - PDF Table Drawer
 

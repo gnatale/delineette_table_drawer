@@ -18,8 +18,9 @@ export class LoadPdfError extends Error {
   }
 }
 
-// Root URL for pdf.js cmaps and standard fonts (copied to pdfjs/ by Vite).
-// import.meta.env.BASE_URL matches Vite’s `base` option (e.g. subpath deploys).
+// Root URL for pdf.js cmaps, standard fonts, and wasm decoders (copied to
+// pdfjs/ by Vite). import.meta.env.BASE_URL matches Vite’s `base` option
+// (e.g. subpath deploys).
 const PDFJS_ASSET_BASE = `${import.meta.env.BASE_URL}pdfjs`;
 
 // instanceof misses errors rebuilt across the pdf.js worker boundary, and
@@ -44,6 +45,9 @@ function documentLoadOptions(data: ArrayBuffer | Uint8Array) {
     cMapUrl: `${PDFJS_ASSET_BASE}/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${PDFJS_ASSET_BASE}/standard_fonts/`,
+    // Trailing slash required. pdf.js fetches jbig2.wasm from here to decode
+    // CCITT fax and JBIG2 images (the text layer of many scanned PDFs).
+    wasmUrl: `${PDFJS_ASSET_BASE}/wasm/`,
   };
 }
 

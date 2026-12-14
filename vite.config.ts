@@ -1,13 +1,6 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
+import { pdfjsAssetsPlugin } from "@delineette/pdf/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv, normalizePath, type Plugin } from "vite";
-import { viteStaticCopy } from "vite-plugin-static-copy";
-
-const pdfJsDistPath = path.dirname(
-  fileURLToPath(import.meta.resolve("pdfjs-dist/package.json")),
-);
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 const SITE_TITLE = "Delineette - PDF Table Drawer";
 const SITE_DESCRIPTION =
@@ -63,34 +56,9 @@ export default defineConfig(({ mode }) => {
         ],
       },
     },
-    plugins: [
-      react(),
-      viteStaticCopy({
-        targets: [
-          // Absolute globs keep node_modules/pdfjs-dist/<dir> under dest.
-          // stripBase serves each file at /pdfjs/<dir>/<file>, which is the
-          // URL pdf.js requests for cmaps, standard fonts, and wasm.
-          {
-            src: normalizePath(path.join(pdfJsDistPath, "cmaps/*")),
-            dest: "pdfjs/cmaps",
-            rename: { stripBase: true },
-          },
-          {
-            src: normalizePath(path.join(pdfJsDistPath, "standard_fonts/*")),
-            dest: "pdfjs/standard_fonts",
-            rename: { stripBase: true },
-          },
-          {
-            src: normalizePath(path.join(pdfJsDistPath, "wasm/*")),
-            dest: "pdfjs/wasm",
-            rename: { stripBase: true },
-          },
-        ],
-      }),
-      socialMetaTagsPlugin(siteUrl),
-    ],
+    plugins: [react(), pdfjsAssetsPlugin(), socialMetaTagsPlugin(siteUrl)],
     optimizeDeps: {
-      exclude: ["pdfjs-dist"],
+      exclude: ["pdfjs-dist", "@delineette/pdf"],
     },
   };
 });

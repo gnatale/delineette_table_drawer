@@ -7,7 +7,7 @@ import { PageOverlay } from "../overlay/PageOverlay.tsx";
 import { usePageOverlay } from "../overlay/usePageOverlay.ts";
 import { PageCanvas } from "./PageCanvas.tsx";
 import { usePageFrame } from "./usePageFrame.ts";
-import type { QuarterTurn } from "../../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 
 type PageFrameProps = {
   page: PDFPageProxy;

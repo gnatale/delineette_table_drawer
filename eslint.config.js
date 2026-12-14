@@ -25,6 +25,14 @@ const coreImportRestriction = {
       message: "core must not import pdf.js.",
     },
     {
+      name: "@delineette/pdf",
+      message: "core must not import pdf.js. Use @delineette/pdf/rotation.",
+    },
+    {
+      name: "@delineette/pdf/vite",
+      message: "core must not import pdf.js. Use @delineette/pdf/rotation.",
+    },
+    {
       name: "pdf-lib",
       message: "core must not import pdf-lib.",
     },

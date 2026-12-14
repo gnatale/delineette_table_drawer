@@ -7,11 +7,16 @@ import {
   tableFixturePath,
 } from "../../scripts/tableFixtureSpec.ts";
 import type { TablePdfRect } from "../../scripts/tableFixtureSpec.ts";
-import { pageGeometryFromProxy } from "./pageGeometry.ts";
-import { effectiveRotate, type QuarterTurn } from "./rotation.ts";
+import {
+  effectiveRotate,
+  pageGeometryFromProxy,
+  pdfPointToView,
+  type PageGeometry,
+  type QuarterTurn,
+} from "@delineette/pdf";
+
 import { loadFixturePage } from "./test/loadFixturePage.ts";
 import { loadTextRuns } from "./textBoxes.ts";
-import { pdfPointToView, type PageGeometry } from "./viewSpace.ts";
 
 function pdfUserRectToViewBox(
   geometry: PageGeometry,

@@ -1,6 +1,6 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 
-import type { QuarterTurn } from "../../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 import { clampScale } from "../shared/zoom.ts";
 import {
   effectiveRotationForPage,

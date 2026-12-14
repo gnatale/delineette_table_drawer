@@ -3,8 +3,7 @@ import path from "node:path";
 
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import { pageGeometryFromProxy } from "../pageGeometry.ts";
-import type { PageGeometry } from "../viewSpace.ts";
+import { pageGeometryFromProxy, type PageGeometry } from "@delineette/pdf";
 import { loadFixturePage } from "./loadFixturePage.ts";
 
 export function readFixtureBytes(relativePath: string): Uint8Array {

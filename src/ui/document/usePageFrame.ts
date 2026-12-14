@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 
-import { pageGeometryFromProxy } from "../../pdf/pageGeometry.ts";
-import type { QuarterTurn } from "../../pdf/rotation.ts";
-import { viewSizeForPage } from "../../pdf/viewSpace.ts";
+import {
+  pageGeometryFromProxy,
+  viewSizeForPage,
+  type QuarterTurn,
+} from "@delineette/pdf";
 
 /** Viewport and view-space size for one page at the current scale and rotation offset. */
 export function usePageFrame(

@@ -1,12 +1,13 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 
-import type { TextRun } from "../core/types.ts";
-import type { QuarterTurn } from "./rotation.ts";
 import {
   pdfPointToView,
   type PageGeometry,
   type PdfPoint,
-} from "./viewSpace.ts";
+  type QuarterTurn,
+} from "@delineette/pdf";
+
+import type { TextRun } from "../core/types.ts";
 
 /** PDF extracted text item used to build view-space boxes. */
 type PdfTextItem = {

@@ -14,10 +14,15 @@ import {
   stroke,
 } from "pdf-lib";
 
+import {
+  effectiveRotate,
+  viewPointToPdf,
+  type PageGeometry,
+  type QuarterTurn,
+} from "@delineette/pdf";
+
 import { drawableSegments } from "../core/segments.ts";
 import type { Grid, GridStyle } from "../core/types.ts";
-import { effectiveRotate, type QuarterTurn } from "./rotation.ts";
-import { viewPointToPdf, type PageGeometry } from "./viewSpace.ts";
 
 export class ExportPdfError extends Error {
   constructor(message: string) {

@@ -1,8 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 
-import { isRenderingCancelled } from "../../pdf/renderCancelled.ts";
-import { renderPageToCanvas } from "../../pdf/index.ts";
+import { isRenderingCancelled, renderPageToCanvas } from "@delineette/pdf";
 import "./PageCanvas.css";
 
 type PageCanvasProps = {

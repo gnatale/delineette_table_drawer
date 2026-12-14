@@ -2,7 +2,7 @@ import {
   effectiveRotate,
   normalizeQuarterTurn,
   type QuarterTurn,
-} from "../pdf/rotation.ts";
+} from "@delineette/pdf/rotation";
 import type { EditorState } from "./types.ts";
 
 export type RotatePagesAction = "cw" | "ccw" | "reset";

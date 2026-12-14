@@ -13,8 +13,11 @@ import {
   ExportPdfError,
   parseStrokeColorHex,
 } from "./exportPdf.ts";
-import { effectiveRotate } from "./rotation.ts";
-import { viewPointToPdf, viewSizeForPage } from "./viewSpace.ts";
+import {
+  effectiveRotate,
+  viewPointToPdf,
+  viewSizeForPage,
+} from "@delineette/pdf";
 import {
   loadFixturePageGeometries,
   readFixtureBytes,

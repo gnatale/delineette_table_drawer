@@ -4,17 +4,20 @@ import {
   COORDINATE_FIXTURES,
   fixturePath,
 } from "../../scripts/coordinateFixturesSpec.ts";
-import { pageGeometryFromProxy } from "./pageGeometry.ts";
 import {
   clientPointToView,
   cssPixelsToViewPoints,
+  effectiveRotate,
   HIT_TOLERANCE_CSS_PX,
+  pageGeometryFromProxy,
+  pdfPointToView,
+  viewExtents,
   viewPointToClient,
-} from "./pointer.ts";
-import { effectiveRotate, viewExtents } from "./rotation.ts";
+  viewSizeForPage,
+} from "@delineette/pdf";
+
 import { loadFixturePage } from "./test/loadFixturePage.ts";
 import { loadTextRuns } from "./textBoxes.ts";
-import { pdfPointToView, viewSizeForPage } from "./viewSpace.ts";
 
 const EPS = 1e-4;
 

@@ -1,11 +1,11 @@
-import type { PDFPageProxy } from "pdfjs-dist";
-
-import { pageViewportCssSize } from "../../pdf/viewportCssSize.ts";
 import {
   effectiveRotate,
   normalizeQuarterTurn,
+  pageViewportCssSize,
   type QuarterTurn,
-} from "../../pdf/rotation.ts";
+} from "@delineette/pdf";
+import type { PDFPageProxy } from "pdfjs-dist";
+
 import {
   PAGE_STACK_GAP_PX,
   PAGE_STACK_PADDING_PX,

@@ -19,7 +19,7 @@ import { PAGE_STACK_PADDING_PX } from "./pageStackConstants.ts";
 import { scrollTopForPage } from "./pageStackLayout.ts";
 import { useApplySimilarTables } from "./useApplySimilarTables.ts";
 import { usePageStackWindow } from "./usePageStackWindow.ts";
-import type { QuarterTurn } from "../../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 import { GridPanel } from "../overlay/GridPanel.tsx";
 import type { GridPanelOffset } from "../overlay/gridPanelPosition.ts";
 import { DocumentEmptyCard } from "./DocumentEmptyCard.tsx";

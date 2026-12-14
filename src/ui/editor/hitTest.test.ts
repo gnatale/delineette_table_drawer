@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  cssPixelsToViewPoints,
-  HIT_TOLERANCE_CSS_PX,
-} from "../../pdf/pointer.ts";
+import { cssPixelsToViewPoints, HIT_TOLERANCE_CSS_PX } from "@delineette/pdf";
 import { defaultRowCategories } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
 import { hitTestSelect } from "./hitTest.ts";

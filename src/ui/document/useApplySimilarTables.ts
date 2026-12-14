@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
+import { pageGeometryFromProxy, viewSizeForPage } from "@delineette/pdf";
+
 import { applySimilarTables } from "../../core/index.ts";
-import { pageGeometryFromProxy } from "../../pdf/pageGeometry.ts";
-import { viewSizeForPage } from "../../pdf/viewSpace.ts";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 

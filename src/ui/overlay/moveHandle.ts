@@ -1,4 +1,4 @@
-import type { ViewPoint } from "../../pdf/viewSpace.ts";
+import type { ViewPoint } from "@delineette/pdf";
 
 /** View-space gap between the grid's top-left corner and the move grip. */
 export const MOVE_HANDLE_GAP_PT = 4;

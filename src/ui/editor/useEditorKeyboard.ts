@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import type { PDFPageProxy } from "pdfjs-dist";
 
+import { pageGeometryFromProxy, viewSizeForPage } from "@delineette/pdf";
+
 import type { ViewSize } from "../../core/index.ts";
-import { pageGeometryFromProxy } from "../../pdf/pageGeometry.ts";
-import { viewSizeForPage } from "../../pdf/viewSpace.ts";
 import { isTextEntryTarget } from "../document/panGesture.ts";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 

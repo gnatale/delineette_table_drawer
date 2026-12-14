@@ -5,7 +5,7 @@ import {
   rotatePages,
   type RotatePagesAction,
 } from "../core/index.ts";
-import { pageGeometryFromProxy } from "../pdf/pageGeometry.ts";
+import { pageGeometryFromProxy } from "@delineette/pdf";
 import { AppBanner } from "./AppBanner.tsx";
 import {
   DocumentView,

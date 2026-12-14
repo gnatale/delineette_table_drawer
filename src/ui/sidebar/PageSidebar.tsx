@@ -1,6 +1,6 @@
 import { RefreshCw, RotateCcw, RotateCw } from "lucide-react";
 
-import type { QuarterTurn } from "../../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 import { IconButton } from "../shared/IconButton.tsx";
 import "./PageSidebar.css";
 

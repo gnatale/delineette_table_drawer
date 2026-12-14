@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
+import type { PageGeometry, QuarterTurn } from "@delineette/pdf";
+
 import type { TextRun } from "../core/types.ts";
-import type { QuarterTurn } from "../pdf/rotation.ts";
 import { loadTextRuns } from "../pdf/textBoxes.ts";
-import type { PageGeometry } from "../pdf/viewSpace.ts";
 
 type TextBoxCacheKey = string;
 

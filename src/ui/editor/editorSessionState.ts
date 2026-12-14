@@ -1,4 +1,4 @@
-import type { QuarterTurn } from "../../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 import {
   DEFAULT_GRID_STYLE,
   type EditorState,

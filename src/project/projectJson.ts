@@ -6,7 +6,7 @@ import {
   type GridStyle,
   type SegmentRef,
 } from "../core/types.ts";
-import { isQuarterTurn, type QuarterTurn } from "../pdf/rotation.ts";
+import { isQuarterTurn, type QuarterTurn } from "@delineette/pdf/rotation";
 import { ProjectFileError } from "./projectError.ts";
 
 export const PROJECT_JSON_VERSION = 1 as const;

@@ -1,4 +1,4 @@
-import type { QuarterTurn } from "../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 
 /** Minimum distance (points) between adjacent column or row boundaries on one axis. */
 export const MIN_BOUNDARY_GAP_PT = 4;

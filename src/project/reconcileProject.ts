@@ -6,7 +6,7 @@ import {
   type GridStyle,
   type ViewSize,
 } from "../core/types.ts";
-import type { QuarterTurn } from "../pdf/rotation.ts";
+import type { QuarterTurn } from "@delineette/pdf/rotation";
 import type { ParsedProjectFile } from "./projectJson.ts";
 
 const HEX_COLOR = /^#([0-9a-fA-F]{6})$/;

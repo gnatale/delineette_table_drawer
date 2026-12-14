@@ -1,6 +1,6 @@
 import { headerPrefixLength } from "../../core/rowCategories.ts";
 import type { Grid } from "../../core/types.ts";
-import type { ViewPoint } from "../../pdf/viewSpace.ts";
+import type { ViewPoint } from "@delineette/pdf";
 import { moveHandleTopLeft, pointInMoveHandle } from "../overlay/moveHandle.ts";
 import type { GridSelection } from "./editorSessionTypes.ts";
 

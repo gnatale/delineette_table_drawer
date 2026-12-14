@@ -7,7 +7,7 @@ import {
   textItemPdfQuad,
   textItemToViewBox,
 } from "./textBoxes.ts";
-import type { PageGeometry } from "./viewSpace.ts";
+import type { PageGeometry } from "@delineette/pdf";
 
 const geo: PageGeometry = {
   pageIndex: 0,

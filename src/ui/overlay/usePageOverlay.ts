@@ -20,8 +20,8 @@ import {
   cssPixelsToViewPoints,
   HIT_TOLERANCE_CSS_PX,
   SELECTION_HANDLE_CSS_PX,
-} from "../../pdf/pointer.ts";
-import type { ViewPoint } from "../../pdf/viewSpace.ts";
+  type ViewPoint,
+} from "@delineette/pdf";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import {

@@ -198,11 +198,8 @@ function scanChunks(chunks: readonly Chunk[]): TableRange[] {
     }
   }
 
-  if (open) {
-    pending = [];
-    if (rangeIsValid(parts)) {
-      ranges.push({ parts: [...parts] });
-    }
+  if (open && rangeIsValid(parts)) {
+    ranges.push({ parts: [...parts] });
   }
 
   return ranges;

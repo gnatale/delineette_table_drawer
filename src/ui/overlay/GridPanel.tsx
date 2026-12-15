@@ -23,7 +23,7 @@ import type {
   EditorTool,
   GridSelection,
 } from "../editor/editorSessionTypes.ts";
-import { IconButton } from "../shared/IconButton.tsx";
+import { IconButton } from "@delineette/ui";
 import type { GridPanelOffset } from "./gridPanelPosition.ts";
 import { useGridPanelPosition } from "./useGridPanelPosition.ts";
 import "./GridPanel.css";

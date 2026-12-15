@@ -5,7 +5,7 @@ import { editorStateForPageCount } from "./editor/editorSessionState.ts";
 import type { OpenedSession } from "./openedSessionTypes.ts";
 import { viewSizesForDocument } from "./sessionViewSizes.ts";
 import { formatProjectWarnings } from "./bannerMessages.ts";
-import type { BannerNotifier } from "./useBanner.ts";
+import type { BannerNotifier } from "@delineette/ui";
 import { LoadPdfError, loadDocument } from "../pdf/index.ts";
 import {
   ProjectFileError,

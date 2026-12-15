@@ -14,9 +14,7 @@ import {
 } from "lucide-react";
 
 import type { GridStyle } from "../../core/types.ts";
-import { IconButton } from "../shared/IconButton.tsx";
-import { Logo } from "../shared/Logo.tsx";
-import { formatZoomPercent } from "../shared/zoom.ts";
+import { formatZoomPercent, IconButton, Logo } from "@delineette/ui";
 import { HelpPanel } from "./HelpPanel.tsx";
 import { useOptionsPanel } from "./useOptionsPanel.ts";
 import "./Toolbar.css";

@@ -6,30 +6,39 @@ import {
   type RotatePagesAction,
 } from "../core/index.ts";
 import { pageGeometryFromProxy } from "@delineette/pdf";
-import { AppBanner } from "./AppBanner.tsx";
+import {
+  AppBanner,
+  PageSidebar,
+  PhoneDesktopNotice,
+  selectedPageIndices,
+  useBanner,
+  usePageSelection,
+  usePhoneEditorBlocked,
+  zoomInFromToolbar,
+  zoomOutFromToolbar,
+} from "@delineette/ui";
 import {
   DocumentView,
   type DocumentViewHandle,
 } from "./document/DocumentView.tsx";
 import { usePdfPages } from "./document/usePdfPages.ts";
 import { rotationBannerMessage } from "./rotationBannerMessage.ts";
-import { zoomInFromToolbar, zoomOutFromToolbar } from "./shared/zoom.ts";
 import { Toolbar } from "./toolbar/Toolbar.tsx";
 import { useEditorSession } from "./editor/useEditorSession.ts";
 import { useEditorUndoShortcut } from "./editor/useEditorUndoShortcut.ts";
-import { selectedPageIndices } from "./pageSelection/pageSelectionState.ts";
-import { usePageSelection } from "./pageSelection/usePageSelection.ts";
-import { PageSidebar } from "./sidebar/PageSidebar.tsx";
-import { useBanner } from "./useBanner.ts";
 import { useFilePickers } from "./useFilePickers.ts";
 import { useOpenedSession } from "./useOpenedSession.ts";
 import { usePdfExport } from "./usePdfExport.ts";
 import { useTableExport } from "./useTableExport.ts";
 import { useProjectSave } from "./useProjectSave.ts";
 import { useTextBoxCache } from "./useTextBoxCache.ts";
-import { PhoneDesktopNotice } from "./PhoneDesktopNotice.tsx";
-import { usePhoneEditorBlocked } from "./usePhoneEditorBlocked.ts";
 import "./App.css";
+
+const PAGE_ROTATION_WARNING =
+  "Grids on the rotated pages are removed. Undo restores them.";
+
+const PHONE_DESKTOP_NOTICE_BODY =
+  "Drawing tables on PDFs needs a mouse and a larger screen. Open this page on a computer to continue.";
 
 export default function App() {
   const phoneEditorBlocked = usePhoneEditorBlocked();
@@ -244,6 +253,7 @@ export default function App() {
             currentPageIndex={nearestPageIndex}
             onPageClick={onSidebarPageClick}
             rotationEnabled={rotationEnabled}
+            rotationWarning={PAGE_ROTATION_WARNING}
             onRotateCw={() => runRotation("cw")}
             onRotateCcw={() => runRotation("ccw")}
             onResetRotation={() => runRotation("reset")}
@@ -266,7 +276,9 @@ export default function App() {
           phoneEditorBlocked={phoneEditorBlocked}
         />
       </div>
-      {showPhoneDesktopNotice ? <PhoneDesktopNotice /> : null}
+      {showPhoneDesktopNotice ? (
+        <PhoneDesktopNotice body={PHONE_DESKTOP_NOTICE_BODY} />
+      ) : null}
     </div>
   );
 }

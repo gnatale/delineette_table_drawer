@@ -3,7 +3,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import type { EditorState } from "../core/index.ts";
 import { exportFileName } from "./exportFileName.ts";
-import type { BannerNotifier } from "./useBanner.ts";
+import type { BannerNotifier } from "@delineette/ui";
 import {
   exportAnnotatedPdf,
   ExportPdfError,

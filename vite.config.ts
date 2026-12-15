@@ -57,8 +57,11 @@ export default defineConfig(({ mode }) => {
       },
     },
     plugins: [react(), pdfjsAssetsPlugin(), socialMetaTagsPlugin(siteUrl)],
+    // Dev server only. Keep pdf.js a real module next to its worker and the
+    // copied cmaps, fonts, and wasm. Pre-bundling it, or either wrapper that
+    // imports it, rewrites those URLs and can load a second copy.
     optimizeDeps: {
-      exclude: ["pdfjs-dist", "@delineette/pdf"],
+      exclude: ["pdfjs-dist", "@delineette/pdf", "@delineette/ui"],
     },
   };
 });

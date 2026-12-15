@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { isTextEntryTarget } from "../document/panGesture.ts";
+import { isTextEntryTarget } from "@delineette/ui";
 
 type UseEditorUndoShortcutOptions = {
   onUndo: () => void;

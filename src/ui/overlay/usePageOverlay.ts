@@ -33,7 +33,7 @@ import {
   selectionForCellClick,
   selectionRangeFromAnchor,
 } from "../editor/gridSelection.ts";
-import type { PageFrameData } from "../document/usePageFrame.ts";
+import type { PageFrameData } from "@delineette/ui";
 import {
   clampCreateRect,
   gridStyleStroke,

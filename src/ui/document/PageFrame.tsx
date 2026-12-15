@@ -5,8 +5,7 @@ import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import { PageOverlay } from "../overlay/PageOverlay.tsx";
 import { usePageOverlay } from "../overlay/usePageOverlay.ts";
-import { PageCanvas } from "./PageCanvas.tsx";
-import { usePageFrame } from "./usePageFrame.ts";
+import { PageCanvas, usePageFrame } from "@delineette/ui";
 import type { QuarterTurn } from "@delineette/pdf/rotation";
 
 type PageFrameProps = {

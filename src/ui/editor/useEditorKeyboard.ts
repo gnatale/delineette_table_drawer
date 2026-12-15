@@ -4,7 +4,7 @@ import type { PDFPageProxy } from "pdfjs-dist";
 import { pageGeometryFromProxy, viewSizeForPage } from "@delineette/pdf";
 
 import type { ViewSize } from "../../core/index.ts";
-import { isTextEntryTarget } from "../document/panGesture.ts";
+import { isTextEntryTarget } from "@delineette/ui";
 import type { EditorTool, GridSelection } from "./editorSessionTypes.ts";
 
 type UseEditorKeyboardOptions = {

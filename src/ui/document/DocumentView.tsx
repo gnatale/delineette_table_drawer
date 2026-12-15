@@ -8,17 +8,20 @@ import {
 } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
-import { nearestPageFromLayout, scaleToFitWidth } from "./fitWidth.ts";
+import {
+  nearestPageFromLayout,
+  PAGE_STACK_PADDING_PX,
+  scaleToFitWidth,
+  scrollTopForPage,
+  useDocumentPan,
+  useDocumentZoom,
+  usePageStackWindow,
+} from "@delineette/ui";
 import type { EditorSession } from "../editor/useEditorSession.ts";
 import type { TextBoxCache } from "../useTextBoxCache.ts";
 import { PageFrame } from "./PageFrame.tsx";
 import { useEditorKeyboard } from "../editor/useEditorKeyboard.ts";
-import { useDocumentPan } from "./useDocumentPan.ts";
-import { useDocumentZoom } from "./useDocumentZoom.ts";
-import { PAGE_STACK_PADDING_PX } from "./pageStackConstants.ts";
-import { scrollTopForPage } from "./pageStackLayout.ts";
 import { useApplySimilarTables } from "./useApplySimilarTables.ts";
-import { usePageStackWindow } from "./usePageStackWindow.ts";
 import type { QuarterTurn } from "@delineette/pdf/rotation";
 import { GridPanel } from "../overlay/GridPanel.tsx";
 import type { GridPanelOffset } from "../overlay/gridPanelPosition.ts";

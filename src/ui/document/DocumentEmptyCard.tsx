@@ -1,5 +1,5 @@
 import { Check, Play } from "lucide-react";
-import { Logo } from "../shared/Logo.tsx";
+import { Logo } from "@delineette/ui";
 import {
   CONTACT_LABEL,
   CONTACT_URL,

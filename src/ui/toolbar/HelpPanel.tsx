@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { CircleHelp, MessageCircle, Play } from "lucide-react";
 
-import { IconButton } from "../shared/IconButton.tsx";
+import { IconButton } from "@delineette/ui";
 import {
   CONTACT_LABEL,
   CONTACT_URL,
